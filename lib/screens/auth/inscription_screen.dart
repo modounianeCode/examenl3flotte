@@ -7,7 +7,7 @@ import '../../widgets/message_erreur.dart';
 
 class InscriptionScreen extends StatefulWidget {
   InscriptionScreen({super.key, AuthService? authService})
-      : authService = authService ?? AuthService();
+    : authService = authService ?? AuthService();
 
   final AuthService authService;
 
@@ -147,7 +147,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                 Text(
                                   'Informations personnelles',
                                   style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -156,8 +156,11 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                   label: 'Prénom',
                                   prefixIcon: Icons.badge_outlined,
                                   textCapitalization: TextCapitalization.words,
-                                  autofillHints: const [AutofillHints.givenName],
-                                  validator: (v) => _obligatoire(v, 'Le prénom'),
+                                  autofillHints: const [
+                                    AutofillHints.givenName,
+                                  ],
+                                  validator: (v) =>
+                                      _obligatoire(v, 'Le prénom'),
                                   enabled: !_chargement,
                                 ),
                                 const SizedBox(height: 14),
@@ -166,7 +169,9 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                   label: 'Nom',
                                   prefixIcon: Icons.person_outline,
                                   textCapitalization: TextCapitalization.words,
-                                  autofillHints: const [AutofillHints.familyName],
+                                  autofillHints: const [
+                                    AutofillHints.familyName,
+                                  ],
                                   validator: (v) => _obligatoire(v, 'Le nom'),
                                   enabled: !_chargement,
                                 ),
@@ -188,11 +193,13 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                   controller: _adresseController,
                                   label: 'Adresse',
                                   prefixIcon: Icons.home_outlined,
-                                  textCapitalization: TextCapitalization.sentences,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
                                   autofillHints: const [
                                     AutofillHints.fullStreetAddress,
                                   ],
-                                  validator: (v) => _obligatoire(v, 'L\'adresse'),
+                                  validator: (v) =>
+                                      _obligatoire(v, 'L\'adresse'),
                                   enabled: !_chargement,
                                 ),
                               ],
@@ -209,7 +216,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                 Text(
                                   'Compte et rôle',
                                   style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -251,13 +258,17 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                   initialValue: _role,
                                   decoration: const InputDecoration(
                                     labelText: 'Rôle',
-                                    prefixIcon: Icon(Icons.manage_accounts_outlined),
+                                    prefixIcon: Icon(
+                                      Icons.manage_accounts_outlined,
+                                    ),
                                   ),
                                   items: Constantes.roles
                                       .map(
                                         (role) => DropdownMenuItem(
                                           value: role,
-                                          child: Text(Constantes.libelleRole(role)),
+                                          child: Text(
+                                            Constantes.libelleRole(role),
+                                          ),
                                         ),
                                       )
                                       .toList(),
@@ -274,7 +285,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                   'Le rôle choisi ne pourra plus être modifié '
                                   'depuis l\'application.',
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.black54,
+                                    color: theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -288,7 +299,9 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                               ? const SizedBox(
                                   width: 22,
                                   height: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                  ),
                                 )
                               : const Text('Créer mon compte'),
                         ),

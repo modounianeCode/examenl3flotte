@@ -4,7 +4,9 @@ import '../../models/utilisateur.dart';
 import '../../services/auth_service.dart';
 import '../../services/sync_service.dart';
 import '../../utils/constantes.dart';
+import '../../utils/theme.dart';
 import '../../widgets/message_erreur.dart';
+import '../../widgets/section_titre.dart';
 import '../bons/liste_bons_screen.dart';
 import '../bons/scan_screen.dart';
 import '../conducteurs/liste_conducteurs_screen.dart';
@@ -12,9 +14,8 @@ import '../dashboard/dashboard_screen.dart';
 import '../stations/liste_stations_screen.dart';
 import '../vehicules/liste_vehicules_screen.dart';
 
-/// Écran d'accueil provisoire après connexion.
-/// Les modules métier (stations, véhicules, conducteurs, bons, tableau de bord)
-/// viendront s'y greffer aux étapes suivantes.
+/// Écran d'accueil : point de départ vers les modules métier.
+/// Le gestionnaire accède à toute la flotte, le conducteur à ses bons.
 class AccueilScreen extends StatefulWidget {
   const AccueilScreen({
     super.key,
@@ -108,6 +109,21 @@ class _AccueilScreenState extends State<AccueilScreen> {
     return resultat.isEmpty ? '?' : resultat;
   }
 
+  Future<void> _ouvrir(Widget ecran) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ecran));
+  }
+
+  Future<void> _scanner() async {
+    final enregistre = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ScanScreen(utilisateur: widget.utilisateur),
+      ),
+    );
+    if (enregistre == true && mounted) {
+      await _ouvrir(ListeBonsScreen(utilisateur: widget.utilisateur));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -116,73 +132,224 @@ class _AccueilScreenState extends State<AccueilScreen> {
     final estGestionnaire = utilisateur.role == Constantes.roleGestionnaire;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Accueil'),
-        actions: [
-          IconButton(
-            tooltip: 'Se déconnecter',
-            onPressed: _deconnexionEnCours ? null : _seDeconnecter,
-            icon: const Icon(Icons.logout),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            _EnteteAccueil(
+              utilisateur: utilisateur,
+              initiales: _initiales(utilisateur.prenom, utilisateur.nom),
+              estGestionnaire: estGestionnaire,
+              syncEnCours: _syncEnCours,
+              syncErreur: _syncErreur,
+              syncMessage: _syncMessage,
+              deconnexionEnCours: _deconnexionEnCours,
+              onSynchroniser: () => _synchroniser(),
+              onDeconnecter: _seDeconnecter,
+            ),
+            if (_erreur != null) ...[
+              const SizedBox(height: 14),
+              MessageErreur(message: _erreur),
+            ],
+            const SizedBox(height: 16),
+            _BoutonScanner(onTap: _scanner),
+            const SizedBox(height: 14),
+            if (estGestionnaire)
+              _AccesTableauBord(onTap: () => _ouvrir(DashboardScreen())),
+            const SizedBox(height: 14),
+            SectionTitre(titre: 'Accès rapide', icone: Icons.grid_view_rounded),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, contraintes) {
+                final largeur = estGestionnaire
+                    ? (contraintes.maxWidth - 12) / 2
+                    : contraintes.maxWidth;
+                final tuiles = <Widget>[
+                  if (estGestionnaire)
+                    _TuileAcces(
+                      largeur: largeur,
+                      icone: Icons.receipt_long_outlined,
+                      titre: 'Bons de carburant',
+                      sousTitre: 'Consulter, filtrer et valider',
+                      onTap: () =>
+                          _ouvrir(ListeBonsScreen(utilisateur: utilisateur)),
+                    )
+                  else
+                    _TuileAcces(
+                      largeur: largeur,
+                      icone: Icons.receipt_long_outlined,
+                      titre: 'Mes bons',
+                      sousTitre: 'Suivre mes pleins',
+                      onTap: () =>
+                          _ouvrir(ListeBonsScreen(utilisateur: utilisateur)),
+                    ),
+                  if (estGestionnaire)
+                    _TuileAcces(
+                      largeur: largeur,
+                      icone: Icons.local_shipping_outlined,
+                      titre: 'Véhicules',
+                      sousTitre: 'Flotte et historique',
+                      onTap: () => _ouvrir(ListeVehiculesScreen()),
+                    ),
+                  if (estGestionnaire)
+                    _TuileAcces(
+                      largeur: largeur,
+                      icone: Icons.people_outline,
+                      titre: 'Conducteurs',
+                      sousTitre: 'Fiches et affectations',
+                      onTap: () => _ouvrir(ListeConducteursScreen()),
+                    ),
+                  if (estGestionnaire)
+                    _TuileAcces(
+                      largeur: largeur,
+                      icone: Icons.local_gas_station_outlined,
+                      titre: 'Stations-service',
+                      sousTitre: 'Réseau et contacts',
+                      onTap: () => _ouvrir(ListeStationsScreen()),
+                    ),
+                ];
+                return Wrap(spacing: 12, runSpacing: 12, children: tuiles);
+              },
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Les données sont enregistrées sur l\'appareil puis synchronisées '
+              'avec Firebase dès que le réseau est disponible.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EnteteAccueil extends StatelessWidget {
+  const _EnteteAccueil({
+    required this.utilisateur,
+    required this.initiales,
+    required this.estGestionnaire,
+    required this.syncEnCours,
+    required this.syncErreur,
+    required this.syncMessage,
+    required this.deconnexionEnCours,
+    required this.onSynchroniser,
+    required this.onDeconnecter,
+  });
+
+  final Utilisateur utilisateur;
+  final String initiales;
+  final bool estGestionnaire;
+  final bool syncEnCours;
+  final bool syncErreur;
+  final String? syncMessage;
+  final bool deconnexionEnCours;
+  final VoidCallback onSynchroniser;
+  final VoidCallback onDeconnecter;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final nom = utilisateur.nomComplet.isEmpty
+        ? 'Utilisateur'
+        : utilisateur.nomComplet;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF123A34),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF123A34).withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            if (_erreur != null) ...[
-              MessageErreur(message: _erreur),
-              const SizedBox(height: 16),
-            ],
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppTheme.accentCarburant,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  initiales,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    color: AppTheme.encre,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: scheme.primaryContainer,
-                      child: Text(
-                        _initiales(utilisateur.prenom, utilisateur.nom),
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: scheme.onPrimaryContainer,
-                        ),
+                    Text(
+                      'Bonjour,',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 2),
+                    Text(
+                      nom,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      utilisateur.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            utilisateur.nomComplet.isEmpty
-                                ? 'Utilisateur'
-                                : utilisateur.nomComplet,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Icon(
+                            estGestionnaire
+                                ? Icons.admin_panel_settings_outlined
+                                : Icons.drive_eta_outlined,
+                            size: 15,
+                            color: AppTheme.accentCarburant,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(width: 5),
                           Text(
-                            utilisateur.email,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.black54,
+                            Constantes.libelleRole(utilisateur.role),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: Colors.white,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Chip(
-                            avatar: Icon(
-                              estGestionnaire
-                                  ? Icons.admin_panel_settings_outlined
-                                  : Icons.drive_eta_outlined,
-                              size: 18,
-                            ),
-                            label: Text(
-                              Constantes.libelleRole(utilisateur.role),
-                            ),
-                            visualDensity: VisualDensity.compact,
                           ),
                         ],
                       ),
@@ -190,275 +357,272 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                leading: _syncEnCours
+              IconButton(
+                tooltip: 'Se déconnecter',
+                onPressed: deconnexionEnCours ? null : onDeconnecter,
+                color: Colors.white,
+                icon: deconnexionEnCours
                     ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
-                    : Icon(
-                        _syncErreur
-                            ? Icons.cloud_off_outlined
-                            : Icons.cloud_sync_outlined,
-                        color: _syncErreur ? scheme.error : scheme.primary,
-                      ),
-                title: const Text('Synchronisation'),
-                subtitle: Text(
-                  _syncMessage ?? 'Envoi des données locales vers Firebase et récupération des données distantes.',
-                  style: TextStyle(
-                    color: _syncErreur ? scheme.error : Colors.black54,
-                  ),
-                ),
-                trailing: IconButton(
-                  tooltip: 'Synchroniser maintenant',
-                  onPressed: _syncEnCours ? null : _synchroniser,
-                  icon: const Icon(Icons.sync),
-                ),
-              ),
-            ),
-            if (estGestionnaire) ...[
-              const SizedBox(height: 16),
-              Card(
-                color: scheme.secondaryContainer,
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 8,
-                  ),
-                  leading: Icon(
-                    Icons.dashboard_outlined,
-                    color: scheme.onSecondaryContainer,
-                  ),
-                  title: Text(
-                    'Tableau de bord',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.onSecondaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Véhicules, conducteurs, pleins, dépenses et consommation',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSecondaryContainer.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  trailing: Icon(
-                    Icons.chevron_right,
-                    color: scheme.onSecondaryContainer,
-                  ),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => DashboardScreen()),
-                    );
-                  },
-                ),
+                    : const Icon(Icons.logout_rounded),
               ),
             ],
-            const SizedBox(height: 16),
-            Card(
-              color: scheme.primary,
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                leading: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: scheme.onPrimary.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.document_scanner_outlined,
-                    color: scheme.onPrimary,
-                  ),
-                ),
-                title: Text(
-                  'Scanner un ticket',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onPrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: Text(
-                  'Caméra ou galerie, OCR et enregistrement du plein',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimary.withValues(alpha: 0.85),
-                  ),
-                ),
-                trailing: Icon(Icons.chevron_right, color: scheme.onPrimary),
-                onTap: () async {
-                  final enregistre = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => ScanScreen(utilisateur: utilisateur),
-                    ),
-                  );
-                  if (enregistre == true && context.mounted) {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ListeBonsScreen(utilisateur: utilisateur),
-                      ),
-                    );
-                  }
-                },
-              ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  Icons.receipt_long_outlined,
-                  color: scheme.primary,
-                ),
-                title: Text(estGestionnaire ? 'Bons de carburant' : 'Mes bons'),
-                subtitle: Text(
-                  estGestionnaire
-                      ? 'Liste, recherche, filtres, détail et validation'
-                      : 'Consulter mes pleins et leur statut',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ListeBonsScreen(utilisateur: utilisateur),
+            child: Row(
+              children: [
+                if (syncEnCours)
+                  const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
                     ),
-                  );
-                },
-              ),
+                  )
+                else
+                  Icon(
+                    syncErreur
+                        ? Icons.cloud_off_outlined
+                        : Icons.cloud_done_outlined,
+                    size: 17,
+                    color: syncErreur
+                        ? const Color(0xFFFFB4A8)
+                        : const Color(0xFF9DE3B8),
+                  ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    syncEnCours
+                        ? 'Synchronisation en cours...'
+                        : (syncMessage ?? 'Synchronisation active'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: syncErreur
+                          ? const Color(0xFFFFC7BD)
+                          : Colors.white70,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Synchroniser maintenant',
+                  onPressed: syncEnCours ? null : onSynchroniser,
+                  color: Colors.white,
+                  disabledColor: Colors.white38,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.sync_rounded, size: 19),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoutonScanner extends StatelessWidget {
+  const _BoutonScanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: AppTheme.accentCarburant,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: AppTheme.encre.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.document_scanner_outlined,
+                  color: AppTheme.encre,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.info_outline, color: scheme.primary),
-                        const SizedBox(width: 8),
-                        Text(
-                          estGestionnaire
-                              ? 'Espace Gestionnaire'
-                              : 'Espace Conducteur',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
                     Text(
-                      estGestionnaire
-                          ? 'Vous pourrez gérer toute la flotte : stations, '
-                                'véhicules, conducteurs, validation des bons et '
-                                'tableau de bord.'
-                          : 'Vous pourrez enregistrer vos pleins de carburant '
-                                'et consulter uniquement vos propres bons.',
-                      style: theme.textTheme.bodyMedium,
+                      'Scanner un ticket',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: AppTheme.encre,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 2),
                     Text(
-                      'Les modules métier seront ajoutés progressivement.',
+                      'Photo ou galerie, lecture OCR et enregistrement du plein',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.black54,
+                        color: AppTheme.encre.withValues(alpha: 0.75),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            if (estGestionnaire) ...[
-              const SizedBox(height: 16),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: Icon(
-                        Icons.local_shipping_outlined,
-                        color: scheme.primary,
-                      ),
-                      title: const Text('Véhicules'),
-                      subtitle: const Text(
-                        'Flotte, recherche, détail et historique des pleins',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ListeVehiculesScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.people_outline,
-                        color: scheme.primary,
-                      ),
-                      title: const Text('Conducteurs'),
-                      subtitle: const Text(
-                        'Fiches, affectations aux véhicules et historique',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ListeConducteursScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.local_gas_station_outlined,
-                        color: scheme.primary,
-                      ),
-                      title: const Text('Stations-service'),
-                      subtitle: const Text(
-                        'Consulter, ajouter, modifier ou désactiver',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ListeStationsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, color: AppTheme.encre),
             ],
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: _deconnexionEnCours ? null : _seDeconnecter,
-              icon: _deconnexionEnCours
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.logout),
-              label: Text(
-                _deconnexionEnCours ? 'Déconnexion...' : 'Se déconnecter',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccesTableauBord extends StatelessWidget {
+  const _AccesTableauBord({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.dashboard_outlined,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
               ),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tableau de bord',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pleins, dépenses, consommation et état de la flotte',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TuileAcces extends StatelessWidget {
+  const _TuileAcces({
+    required this.largeur,
+    required this.icone,
+    required this.titre,
+    required this.sousTitre,
+    required this.onTap,
+  });
+
+  final double largeur;
+  final IconData icone;
+  final String titre;
+  final String sousTitre;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: largeur,
+      height: 160,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer.withValues(
+                      alpha: 0.75,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    icone,
+                    size: 21,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  titre,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  sousTitre,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

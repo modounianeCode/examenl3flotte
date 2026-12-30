@@ -13,7 +13,9 @@ import '../../models/utilisateur.dart';
 import '../../models/vehicule.dart';
 import '../../utils/constantes.dart';
 import '../../utils/formats.dart';
+import '../../utils/theme.dart';
 import '../../widgets/badge_statut.dart';
+import '../../widgets/etat_vide.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
 import 'detail_bon_screen.dart';
@@ -30,10 +32,10 @@ class ListeBonsScreen extends StatefulWidget {
     VehiculeDao? vehiculeDao,
     ConducteurDao? conducteurDao,
     StationDao? stationDao,
-  })  : bonDao = bonDao ?? BonDao(),
-        vehiculeDao = vehiculeDao ?? VehiculeDao(),
-        conducteurDao = conducteurDao ?? ConducteurDao(),
-        stationDao = stationDao ?? StationDao();
+  }) : bonDao = bonDao ?? BonDao(),
+       vehiculeDao = vehiculeDao ?? VehiculeDao(),
+       conducteurDao = conducteurDao ?? ConducteurDao(),
+       stationDao = stationDao ?? StationDao();
 
   final Utilisateur utilisateur;
   final BonDao bonDao;
@@ -204,8 +206,8 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
         builder: (context, setSheetState) {
           final theme = Theme.of(context);
           Future<void> choisirDate({required bool debut}) async {
-            final initiale = (debut ? _filtreDateDebut : _filtreDateFin) ??
-                DateTime.now();
+            final initiale =
+                (debut ? _filtreDateDebut : _filtreDateFin) ?? DateTime.now();
             final choisie = await showDatePicker(
               context: context,
               initialDate: initiale,
@@ -264,8 +266,9 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       ],
                       onChanged: (valeur) {
                         setSheetState(() {
-                          _filtreStatut =
-                              valeur == null || valeur.isEmpty ? null : valeur;
+                          _filtreStatut = valeur == null || valeur.isEmpty
+                              ? null
+                              : valeur;
                         });
                         setState(() {});
                       },
@@ -304,8 +307,9 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       ],
                       onChanged: (valeur) {
                         setSheetState(() {
-                          _filtreSync =
-                              valeur == null || valeur.isEmpty ? null : valeur;
+                          _filtreSync = valeur == null || valeur.isEmpty
+                              ? null
+                              : valeur;
                         });
                         setState(() {});
                       },
@@ -337,8 +341,9 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       ],
                       onChanged: (valeur) {
                         setSheetState(() {
-                          _filtreVehiculeId =
-                              valeur == null || valeur == 0 ? null : valeur;
+                          _filtreVehiculeId = valeur == null || valeur == 0
+                              ? null
+                              : valeur;
                         });
                         setState(() {});
                       },
@@ -346,9 +351,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                     if (_estGestionnaire) ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<int>(
-                        key: ValueKey(
-                          'conducteur-${_filtreConducteurId ?? 0}',
-                        ),
+                        key: ValueKey('conducteur-${_filtreConducteurId ?? 0}'),
                         initialValue: _filtreConducteurId ?? 0,
                         decoration: const InputDecoration(
                           labelText: 'Conducteur',
@@ -373,8 +376,9 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                         ],
                         onChanged: (valeur) {
                           setSheetState(() {
-                            _filtreConducteurId =
-                                valeur == null || valeur == 0 ? null : valeur;
+                            _filtreConducteurId = valeur == null || valeur == 0
+                                ? null
+                                : valeur;
                           });
                           setState(() {});
                         },
@@ -406,8 +410,9 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                         ],
                         onChanged: (valeur) {
                           setSheetState(() {
-                            _filtreStationId =
-                                valeur == null || valeur == 0 ? null : valeur;
+                            _filtreStationId = valeur == null || valeur == 0
+                                ? null
+                                : valeur;
                           });
                           setState(() {});
                         },
@@ -433,10 +438,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () => choisirDate(debut: false),
-                              icon: const Icon(
-                                Icons.event_outlined,
-                                size: 18,
-                              ),
+                              icon: const Icon(Icons.event_outlined, size: 18),
                               label: Text(
                                 _filtreDateFin == null
                                     ? 'Date fin'
@@ -540,7 +542,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
               child: Row(
                 children: [
                   Expanded(
@@ -548,7 +550,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       controller: _rechercheController,
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
-                        hintText: 'N° de bon, véhicule, conducteur, station...',
+                        hintText: 'Rechercher un bon, un véhicule...',
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: _rechercheController.text.isEmpty
                             ? null
@@ -568,14 +570,18 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Badge(
                     isLabelVisible: _nombreFiltres > 0,
                     label: Text('$_nombreFiltres'),
-                    child: IconButton.filledTonal(
-                      tooltip: 'Filtrer',
-                      onPressed: _chargement ? null : _ouvrirFiltres,
-                      icon: const Icon(Icons.filter_list),
+                    child: SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: IconButton.filledTonal(
+                        tooltip: 'Filtrer',
+                        onPressed: _chargement ? null : _ouvrirFiltres,
+                        icon: const Icon(Icons.tune_rounded),
+                      ),
                     ),
                   ),
                 ],
@@ -583,15 +589,24 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
             ),
             if (_nombreFiltres > 0 && !conducteurNonLie)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
                 child: Row(
                   children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$_nombreFiltres filtre${_nombreFiltres > 1 ? 's' : ''} actif${_nombreFiltres > 1 ? 's' : ''}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.primary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -624,97 +639,65 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       message: 'Chargement des bons de carburant...',
                     )
                   : conducteurNonLie
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                  ? EtatVide(
+                      icone: Icons.person_search_outlined,
+                      titre: 'Fiche conducteur introuvable',
+                      message:
+                          'Aucune fiche conducteur ne correspond à votre adresse e-mail '
+                          '(${widget.utilisateur.email}). Demandez au gestionnaire '
+                          'de créer votre fiche avec cet e-mail pour consulter vos bons.',
+                      action: FilledButton.icon(
+                        onPressed: _charger,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Réessayer'),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _charger,
+                      child: _bons.isEmpty
+                          ? ListView(
+                              padding: const EdgeInsets.all(24),
                               children: [
-                                Icon(
-                                  Icons.person_search_outlined,
-                                  size: 56,
-                                  color: scheme.primary,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Fiche conducteur introuvable',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
+                                const SizedBox(height: 36),
+                                EtatVide(
+                                  icone: Icons.receipt_long_outlined,
+                                  titre: 'Aucun bon de carburant',
+                                  message:
+                                      _rechercheController.text
+                                              .trim()
+                                              .isNotEmpty ||
+                                          _nombreFiltres > 0
+                                      ? 'Aucun bon ne correspond à votre recherche ou à vos filtres.'
+                                      : 'Scannez un ticket ou saisissez un bon manuellement pour commencer.',
+                                  action: FilledButton.icon(
+                                    onPressed: _scanner,
+                                    icon: const Icon(
+                                      Icons.document_scanner_outlined,
+                                    ),
+                                    label: const Text('Scanner un ticket'),
                                   ),
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Aucune fiche conducteur ne correspond à votre adresse e-mail '
-                                  '(${widget.utilisateur.email}). Demandez au gestionnaire '
-                                  'de créer votre fiche avec cet e-mail pour consulter vos bons.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  onPressed: _charger,
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('Réessayer'),
+                              ],
+                            )
+                          : ListView(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                8,
+                                16,
+                                110,
+                              ),
+                              children: [
+                                _ResumeBons(bons: _bons),
+                                const SizedBox(height: 12),
+                                ..._bons.map(
+                                  (bon) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: _construireCarte(bon),
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _charger,
-                          child: _bons.isEmpty
-                              ? ListView(
-                                  padding: const EdgeInsets.all(24),
-                                  children: [
-                                    const SizedBox(height: 48),
-                                    Icon(
-                                      Icons.receipt_long_outlined,
-                                      size: 56,
-                                      color: scheme.primary,
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      'Aucun bon de carburant',
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      _rechercheController.text.trim().isNotEmpty ||
-                                              _nombreFiltres > 0
-                                          ? 'Aucun bon ne correspond à votre recherche ou à vos filtres.'
-                                          : 'Scannez un ticket ou saisissez un bon manuellement pour commencer.',
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(color: Colors.black54),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    FilledButton.icon(
-                                      onPressed: _scanner,
-                                      icon: const Icon(
-                                        Icons.document_scanner_outlined,
-                                      ),
-                                      label: const Text('Scanner un ticket'),
-                                    ),
-                                  ],
-                                )
-                              : ListView(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    8,
-                                    16,
-                                    96,
-                                  ),
-                                  children: [
-                                    _ResumeBons(bons: _bons),
-                                    const SizedBox(height: 8),
-                                    ..._bons.map(_construireCarte),
-                                  ],
-                                ),
-                        ),
+                    ),
             ),
           ],
         ),
@@ -728,44 +711,70 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
     final vehicule = _vehicules[bon.vehiculeId];
     final conducteur = _conducteurs[bon.conducteurId];
     final station = _stations[bon.stationId];
+    final syncCouleur = bon.statutSync == Constantes.syncSynchronise
+        ? AppTheme.succes
+        : bon.statutSync == Constantes.syncEchec
+        ? AppTheme.danger
+        : AppTheme.alerte;
+    final syncIcone = bon.statutSync == Constantes.syncSynchronise
+        ? Icons.cloud_done_outlined
+        : bon.statutSync == Constantes.syncEchec
+        ? Icons.cloud_off_outlined
+        : Icons.cloud_upload_outlined;
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _ouvrirDetail(bon),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.receipt_long_outlined, color: scheme.primary),
-                  const SizedBox(width: 10),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer.withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.receipt_long_outlined,
+                      size: 21,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           bon.numeroBon,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           Formats.dateHeure(bon.dateHeure),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.black54,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   BadgeStatut(statut: bon.statut, compact: true),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               _LigneBon(
                 icone: Icons.local_shipping_outlined,
                 texte: vehicule == null
@@ -774,8 +783,8 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
               ),
               _LigneBon(
                 icone: Icons.person_outline,
-                texte: conducteur?.nomComplet ??
-                    'Conducteur #${bon.conducteurId}',
+                texte:
+                    conducteur?.nomComplet ?? 'Conducteur #${bon.conducteurId}',
               ),
               _LigneBon(
                 icone: Icons.local_gas_station_outlined,
@@ -783,61 +792,78 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                     ? 'Station #${bon.stationId}'
                     : '${station.nom} (${station.ville})',
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        _PuceInfo(
-                          texte:
-                              '${Formats.litres(bon.litres)} • ${Constantes.libelleCarburant(bon.typeCarburant)}',
-                        ),
-                        _PuceInfo(
-                          texte:
-                              '${Formats.nombre(bon.kilometrage.toInt())} km',
-                        ),
-                      ],
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF9F4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${Formats.litres(bon.litres)} • ${Constantes.libelleCarburant(bon.typeCarburant)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${Formats.nombre(bon.kilometrage.toInt())} km',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    Formats.fcfa(bon.montant),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: scheme.primary,
+                    const SizedBox(width: 8),
+                    Text(
+                      Formats.fcfa(bon.montant),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        color: scheme.primary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Row(
                 children: [
-                  Icon(
-                    bon.statutSync == Constantes.syncSynchronise
-                        ? Icons.cloud_done_outlined
-                        : bon.statutSync == Constantes.syncEchec
-                            ? Icons.cloud_off_outlined
-                            : Icons.cloud_upload_outlined,
-                    size: 16,
-                    color: bon.statutSync == Constantes.syncSynchronise
-                        ? Colors.green
-                        : bon.statutSync == Constantes.syncEchec
-                            ? Colors.red
-                            : Colors.orange,
-                  ),
+                  Icon(syncIcone, size: 16, color: syncCouleur),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       Constantes.libelleSync(bon.statutSync),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.black54,
+                        color: syncCouleur,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, size: 20),
+                  Text(
+                    'Détail',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ],
@@ -863,50 +889,88 @@ class _ResumeBons extends StatelessWidget {
         .where((bon) => bon.statut == Constantes.statutEnAttente)
         .length;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _ElementResume(
-              libelle: 'Bons',
-              valeur: '${bons.length}',
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _ElementResume(
+                    libelle: 'Bons',
+                    valeur: '${bons.length}',
+                    couleur: scheme.primary,
+                  ),
+                ),
+                Expanded(
+                  child: _ElementResume(
+                    libelle: 'Litres',
+                    valeur: Formats.litres(litres),
+                    couleur: AppTheme.alerte,
+                  ),
+                ),
+                Expanded(
+                  child: _ElementResume(
+                    libelle: 'Montant',
+                    valeur: Formats.fcfa(montant),
+                    couleur: scheme.primary,
+                  ),
+                ),
+              ],
             ),
-          ),
-          Expanded(
-            child: _ElementResume(
-              libelle: 'Litres',
-              valeur: Formats.litres(litres),
-            ),
-          ),
-          Expanded(
-            child: _ElementResume(
-              libelle: 'Montant',
-              valeur: Formats.fcfa(montant),
-            ),
-          ),
-          if (enAttente > 0)
-            Expanded(
-              child: _ElementResume(
-                libelle: 'À valider',
-                valeur: '$enAttente',
+            if (enAttente > 0) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentCarburantClair,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.pending_actions_outlined,
+                      size: 15,
+                      color: AppTheme.alerte,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '$enAttente bon${enAttente > 1 ? 's' : ''} à valider',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: const Color(0xFF6B4308),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _ElementResume extends StatelessWidget {
-  const _ElementResume({required this.libelle, required this.valeur});
+  const _ElementResume({
+    required this.libelle,
+    required this.valeur,
+    required this.couleur,
+  });
 
   final String libelle;
   final String valeur;
+  final Color couleur;
 
   @override
   Widget build(BuildContext context) {
@@ -914,17 +978,23 @@ class _ElementResume extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          valeur,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            valeur,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: couleur,
+            ),
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           libelle,
-          style: theme.textTheme.labelSmall?.copyWith(color: Colors.black54),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -941,44 +1011,22 @@ class _LigneBon extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(icone, size: 16, color: Colors.black54),
+          Icon(icone, size: 16, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               texte,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PuceInfo extends StatelessWidget {
-  const _PuceInfo({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        texte,
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

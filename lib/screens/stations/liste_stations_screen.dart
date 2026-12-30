@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../database/station_dao.dart';
 import '../../models/station.dart';
 import '../../services/sync_service.dart';
+import '../../widgets/etat_vide.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
 import 'form_station_screen.dart';
@@ -11,7 +12,7 @@ import 'form_station_screen.dart';
 /// activation/désactivation (réservé au gestionnaire).
 class ListeStationsScreen extends StatefulWidget {
   ListeStationsScreen({super.key, StationDao? stationDao})
-      : stationDao = stationDao ?? StationDao();
+    : stationDao = stationDao ?? StationDao();
 
   final StationDao stationDao;
 
@@ -84,10 +85,8 @@ class _ListeStationsScreenState extends State<ListeStationsScreen> {
   Future<void> _modifier(Station station) async {
     final enregistre = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => FormStationScreen(
-          stationDao: widget.stationDao,
-          station: station,
-        ),
+        builder: (_) =>
+            FormStationScreen(stationDao: widget.stationDao, station: station),
       ),
     );
     if (enregistre == true) {
@@ -101,12 +100,14 @@ class _ListeStationsScreenState extends State<ListeStationsScreen> {
     final confirmation = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(nouvelEtat ? 'Activer la station' : 'Désactiver la station'),
+        title: Text(
+          nouvelEtat ? 'Activer la station' : 'Désactiver la station',
+        ),
         content: Text(
           nouvelEtat
               ? 'Voulez-vous réactiver « ${station.nom} » ?'
               : 'Voulez-vous désactiver « ${station.nom} » ? '
-                  'Elle ne sera plus proposée lors de la saisie des bons.',
+                    'Elle ne sera plus proposée lors de la saisie des bons.',
         ),
         actions: [
           TextButton(
@@ -139,9 +140,8 @@ class _ListeStationsScreenState extends State<ListeStationsScreen> {
       await _charger();
     } catch (erreur) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Action impossible : $erreur')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Action impossible : $erreur')));
     } finally {
       if (mounted) setState(() => _actionEnCours = false);
     }
@@ -172,7 +172,7 @@ class _ListeStationsScreenState extends State<ListeStationsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
                 controller: _rechercheController,
                 onChanged: (_) => setState(() {}),
@@ -184,58 +184,54 @@ class _ListeStationsScreenState extends State<ListeStationsScreen> {
             ),
             Expanded(
               child: _chargement
-                  ? const IndicateurChargement(message: 'Chargement des stations...')
+                  ? const IndicateurChargement(
+                      message: 'Chargement des stations...',
+                    )
                   : _erreur != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                MessageErreur(message: _erreur),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  onPressed: _charger,
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('Réessayer'),
-                                ),
-                              ],
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            MessageErreur(message: _erreur),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: _charger,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Réessayer'),
                             ),
-                          ),
-                        )
-                      : _stationsFiltrees.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Text(
-                                  _stations.isEmpty
-                                      ? 'Aucune station enregistrée.'
-                                      : 'Aucune station ne correspond à votre recherche.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: Colors.black54,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : RefreshIndicator(
-                              onRefresh: _charger,
-                              child: ListView.separated(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                                itemCount: _stationsFiltrees.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  final station = _stationsFiltrees[index];
-                                  return _CarteStation(
-                                    station: station,
-                                    onModifier: () => _modifier(station),
-                                    onBasculerActif: () => _changerActif(station),
-                                    couleurPrimaire: scheme.primary,
-                                  );
-                                },
-                              ),
-                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : _stationsFiltrees.isEmpty
+                  ? EtatVide(
+                      icone: Icons.local_gas_station_outlined,
+                      titre: _stations.isEmpty
+                          ? 'Aucune station enregistrée'
+                          : 'Aucun résultat',
+                      message: _stations.isEmpty
+                          ? 'Ajoutez les stations-service où les pleins sont effectués.'
+                          : 'Aucune station ne correspond à votre recherche.',
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _charger,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        itemCount: _stationsFiltrees.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final station = _stationsFiltrees[index];
+                          return _CarteStation(
+                            station: station,
+                            onModifier: () => _modifier(station),
+                            onBasculerActif: () => _changerActif(station),
+                            couleurPrimaire: scheme.primary,
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),
@@ -263,93 +259,144 @@ class _CarteStation extends StatelessWidget {
     final desactivee = !station.actif;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: ListTile(
-          onTap: onModifier,
-          leading: CircleAvatar(
-            backgroundColor: desactivee
-                ? Colors.grey.shade200
-                : couleurPrimaire.withValues(alpha: 0.12),
-            child: Icon(
-              Icons.local_gas_station_outlined,
-              color: desactivee ? Colors.grey : couleurPrimaire,
-            ),
-          ),
-          title: Row(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onModifier,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  station.nom,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: desactivee ? Colors.black54 : null,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: station.actif
-                      ? Colors.green.shade50
-                      : Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(20),
+                  color: desactivee
+                      ? const Color(0xFFECEBE4)
+                      : couleurPrimaire.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                child: Text(
-                  station.actif ? 'Active' : 'Inactive',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: station.actif
-                        ? Colors.green.shade800
-                        : Colors.grey.shade700,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Icon(
+                  Icons.local_gas_station_outlined,
+                  color: desactivee ? Colors.grey : couleurPrimaire,
                 ),
               ),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${station.ville} • ${station.adresse}'),
-                if (station.contact.trim().isNotEmpty)
-                  Text(
-                    station.contact,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.black54,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            station.nom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: desactivee
+                                  ? theme.colorScheme.onSurfaceVariant
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: station.actif
+                                ? Colors.green.shade50
+                                : Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            station.actif ? 'Active' : 'Inactive',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: station.actif
+                                  ? Colors.green.shade800
+                                  : Colors.grey.shade700,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.place_outlined,
+                          size: 15,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${station.ville} • ${station.adresse}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (station.contact.trim().isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.phone_outlined,
+                            size: 14,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            station.contact,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Actions',
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (action) {
+                  if (action == 'modifier') onModifier();
+                  if (action == 'actif') onBasculerActif();
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'modifier',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Modifier'),
+                      contentPadding: EdgeInsets.zero,
                     ),
                   ),
-              ],
-            ),
-          ),
-          trailing: PopupMenuButton<String>(
-            tooltip: 'Actions',
-            onSelected: (action) {
-              if (action == 'modifier') onModifier();
-              if (action == 'actif') onBasculerActif();
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'modifier',
-                child: ListTile(
-                  leading: Icon(Icons.edit_outlined),
-                  title: Text('Modifier'),
-                  contentPadding: EdgeInsets.zero,
-                ),
-              ),
-              PopupMenuItem(
-                value: 'actif',
-                child: ListTile(
-                  leading: Icon(
-                    station.actif
-                        ? Icons.toggle_on_outlined
-                        : Icons.toggle_off_outlined,
+                  PopupMenuItem(
+                    value: 'actif',
+                    child: ListTile(
+                      leading: Icon(
+                        station.actif
+                            ? Icons.toggle_on_outlined
+                            : Icons.toggle_off_outlined,
+                      ),
+                      title: Text(station.actif ? 'Désactiver' : 'Activer'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
-                  title: Text(station.actif ? 'Désactiver' : 'Activer'),
-                  contentPadding: EdgeInsets.zero,
-                ),
+                ],
               ),
             ],
           ),

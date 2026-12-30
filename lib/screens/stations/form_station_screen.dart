@@ -178,7 +178,7 @@ class _FormStationScreenState extends State<FormStationScreen> {
                                 ? 'Proposée lors de la saisie des bons.'
                                 : 'Masquée dans la saisie des bons.',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.black54,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                           value: _actif,

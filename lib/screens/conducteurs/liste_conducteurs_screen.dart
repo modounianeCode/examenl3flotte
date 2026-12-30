@@ -5,6 +5,7 @@ import '../../database/vehicule_dao.dart';
 import '../../models/conducteur.dart';
 import '../../services/sync_service.dart';
 import '../../models/vehicule.dart';
+import '../../widgets/etat_vide.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
 import 'affectation_screen.dart';
@@ -16,8 +17,8 @@ class ListeConducteursScreen extends StatefulWidget {
     super.key,
     ConducteurDao? conducteurDao,
     VehiculeDao? vehiculeDao,
-  })  : conducteurDao = conducteurDao ?? ConducteurDao(),
-        vehiculeDao = vehiculeDao ?? VehiculeDao();
+  }) : conducteurDao = conducteurDao ?? ConducteurDao(),
+       vehiculeDao = vehiculeDao ?? VehiculeDao();
 
   final ConducteurDao conducteurDao;
   final VehiculeDao vehiculeDao;
@@ -81,8 +82,7 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
         _conducteurs = conducteurs;
         _vehiculesParConducteur = {
           for (final vehicule in vehicules)
-            if (vehicule.conducteurId != null)
-              vehicule.conducteurId!: vehicule,
+            if (vehicule.conducteurId != null) vehicule.conducteurId!: vehicule,
         };
         _chargement = false;
       });
@@ -98,7 +98,8 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
   Future<void> _ajouter() async {
     final enregistre = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => FormConducteurScreen(conducteurDao: widget.conducteurDao),
+        builder: (_) =>
+            FormConducteurScreen(conducteurDao: widget.conducteurDao),
       ),
     );
     if (enregistre == true) await _charger();
@@ -178,7 +179,9 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
   }
 
   String _initiales(Conducteur conducteur) {
-    final p = conducteur.prenom.trim().isEmpty ? '' : conducteur.prenom.trim()[0];
+    final p = conducteur.prenom.trim().isEmpty
+        ? ''
+        : conducteur.prenom.trim()[0];
     final n = conducteur.nom.trim().isEmpty ? '' : conducteur.nom.trim()[0];
     final resultat = '$p$n'.toUpperCase();
     return resultat.isEmpty ? '?' : resultat;
@@ -209,7 +212,7 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
                 controller: _rechercheController,
                 onChanged: (_) => setState(() {}),
@@ -221,164 +224,236 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
             ),
             Expanded(
               child: _chargement
-                  ? const IndicateurChargement(message: 'Chargement des conducteurs...')
+                  ? const IndicateurChargement(
+                      message: 'Chargement des conducteurs...',
+                    )
                   : _erreur != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                MessageErreur(message: _erreur),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  onPressed: _charger,
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('Réessayer'),
-                                ),
-                              ],
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            MessageErreur(message: _erreur),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: _charger,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Réessayer'),
                             ),
-                          ),
-                        )
-                      : _conducteursFiltres.isEmpty
-                          ? Center(
+                          ],
+                        ),
+                      ),
+                    )
+                  : _conducteursFiltres.isEmpty
+                  ? EtatVide(
+                      icone: Icons.people_outline,
+                      titre: _conducteurs.isEmpty
+                          ? 'Aucun conducteur enregistré'
+                          : 'Aucun résultat',
+                      message: _conducteurs.isEmpty
+                          ? 'Ajoutez un conducteur pour lui affecter un véhicule et suivre ses pleins.'
+                          : 'Aucun conducteur ne correspond à votre recherche.',
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _charger,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        itemCount: _conducteursFiltres.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final conducteur = _conducteursFiltres[index];
+                          final vehicule = conducteur.id == null
+                              ? null
+                              : _vehiculesParConducteur[conducteur.id];
+                          return Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _modifier(conducteur),
                               child: Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Text(
-                                  _conducteurs.isEmpty
-                                      ? 'Aucun conducteur enregistré.'
-                                      : 'Aucun conducteur ne correspond à votre recherche.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: Colors.black54,
-                                  ),
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  14,
+                                  6,
+                                  14,
                                 ),
-                              ),
-                            )
-                          : RefreshIndicator(
-                              onRefresh: _charger,
-                              child: ListView.separated(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                                itemCount: _conducteursFiltres.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  final conducteur = _conducteursFiltres[index];
-                                  final vehicule = conducteur.id == null
-                                      ? null
-                                      : _vehiculesParConducteur[conducteur.id];
-                                  return Card(
-                                    child: ListTile(
-                                      onTap: () => _modifier(conducteur),
-                                      leading: CircleAvatar(
-                                        backgroundColor:
-                                            scheme.primary.withValues(alpha: 0.12),
-                                        child: Text(
-                                          _initiales(conducteur),
-                                          style: TextStyle(
-                                            color: scheme.primary,
-                                            fontWeight: FontWeight.bold,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 23,
+                                      backgroundColor: scheme.primaryContainer
+                                          .withValues(alpha: 0.8),
+                                      child: Text(
+                                        _initiales(conducteur),
+                                        style: TextStyle(
+                                          color: scheme.primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            conducteur.nomComplet,
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                ),
                                           ),
-                                        ),
-                                      ),
-                                      title: Text(
-                                        conducteur.nomComplet,
-                                        style: theme.textTheme.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      subtitle: Padding(
-                                        padding: const EdgeInsets.only(top: 4),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            if (conducteur.telephone.isNotEmpty)
-                                              Text(conducteur.telephone),
-                                            if (conducteur.email.isNotEmpty)
-                                              Text(
-                                                conducteur.email,
-                                                style: theme.textTheme.bodySmall?.copyWith(
-                                                  color: Colors.black54,
-                                                ),
-                                              ),
-                                            if ((conducteur.numeroPermis ?? '')
-                                                .trim()
-                                                .isNotEmpty)
-                                              Text(
-                                                'Permis : ${conducteur.numeroPermis}',
-                                                style: theme.textTheme.bodySmall,
-                                              ),
-                                            const SizedBox(height: 6),
-                                            if (vehicule != null)
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 8,
-                                                  vertical: 3,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: scheme.primaryContainer,
-                                                  borderRadius: BorderRadius.circular(20),
-                                                ),
-                                                child: Text(
-                                                  'Véhicule : ${vehicule.immatriculation}',
-                                                  style: theme.textTheme.labelSmall?.copyWith(
-                                                    color: scheme.onPrimaryContainer,
-                                                    fontWeight: FontWeight.w600,
+                                          const SizedBox(height: 4),
+                                          if (conducteur.telephone.isNotEmpty)
+                                            Text(
+                                              conducteur.telephone,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
                                                   ),
-                                                ),
-                                              )
-                                            else
-                                              Text(
-                                                'Aucun véhicule affecté',
-                                                style: theme.textTheme.labelSmall?.copyWith(
-                                                  color: Colors.black45,
-                                                ),
+                                            ),
+                                          if (conducteur.email.isNotEmpty)
+                                            Text(
+                                              conducteur.email,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          if ((conducteur.numeroPermis ?? '')
+                                              .trim()
+                                              .isNotEmpty)
+                                            Text(
+                                              'Permis : ${conducteur.numeroPermis}',
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          const SizedBox(height: 8),
+                                          if (vehicule != null)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 9,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: scheme.primaryContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
                                               ),
-                                          ],
-                                        ),
-                                      ),
-                                      trailing: PopupMenuButton<String>(
-                                        tooltip: 'Actions',
-                                        onSelected: (action) {
-                                          if (action == 'modifier') _modifier(conducteur);
-                                          if (action == 'affecter') {
-                                            _ouvrirAffectation(conducteur);
-                                          }
-                                          if (action == 'supprimer') {
-                                            _supprimer(conducteur);
-                                          }
-                                        },
-                                        itemBuilder: (context) => const [
-                                          PopupMenuItem(
-                                            value: 'modifier',
-                                            child: ListTile(
-                                              leading: Icon(Icons.edit_outlined),
-                                              title: Text('Modifier'),
-                                              contentPadding: EdgeInsets.zero,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons
+                                                        .local_shipping_outlined,
+                                                    size: 14,
+                                                    color: scheme
+                                                        .onPrimaryContainer,
+                                                  ),
+                                                  const SizedBox(width: 5),
+                                                  Text(
+                                                    vehicule.immatriculation,
+                                                    style: theme
+                                                        .textTheme
+                                                        .labelSmall
+                                                        ?.copyWith(
+                                                          color: scheme
+                                                              .onPrimaryContainer,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                          else
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.link_off_outlined,
+                                                  size: 14,
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                ),
+                                                const SizedBox(width: 5),
+                                                Text(
+                                                  'Aucun véhicule affecté',
+                                                  style: theme
+                                                      .textTheme
+                                                      .labelSmall
+                                                      ?.copyWith(
+                                                        color: scheme
+                                                            .onSurfaceVariant,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'affecter',
-                                            child: ListTile(
-                                              leading: Icon(Icons.swap_horiz),
-                                              title: Text('Affectation / historique'),
-                                              contentPadding: EdgeInsets.zero,
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'supprimer',
-                                            child: ListTile(
-                                              leading: Icon(Icons.delete_outline),
-                                              title: Text('Supprimer'),
-                                              contentPadding: EdgeInsets.zero,
-                                            ),
-                                          ),
                                         ],
                                       ),
                                     ),
-                                  );
-                                },
+                                    PopupMenuButton<String>(
+                                      tooltip: 'Actions',
+                                      icon: const Icon(Icons.more_vert_rounded),
+                                      onSelected: (action) {
+                                        if (action == 'modifier') {
+                                          _modifier(conducteur);
+                                        }
+                                        if (action == 'affecter') {
+                                          _ouvrirAffectation(conducteur);
+                                        }
+                                        if (action == 'supprimer') {
+                                          _supprimer(conducteur);
+                                        }
+                                      },
+                                      itemBuilder: (context) => const [
+                                        PopupMenuItem(
+                                          value: 'modifier',
+                                          child: ListTile(
+                                            leading: Icon(Icons.edit_outlined),
+                                            title: Text('Modifier'),
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'affecter',
+                                          child: ListTile(
+                                            leading: Icon(Icons.swap_horiz),
+                                            title: Text(
+                                              'Affectation / historique',
+                                            ),
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'supprimer',
+                                          child: ListTile(
+                                            leading: Icon(Icons.delete_outline),
+                                            title: Text('Supprimer'),
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),

@@ -24,10 +24,10 @@ class DetailVehiculeScreen extends StatefulWidget {
     ConducteurDao? conducteurDao,
     StationDao? stationDao,
     BonDao? bonDao,
-  })  : vehiculeDao = vehiculeDao ?? VehiculeDao(),
-        conducteurDao = conducteurDao ?? ConducteurDao(),
-        stationDao = stationDao ?? StationDao(),
-        bonDao = bonDao ?? BonDao();
+  }) : vehiculeDao = vehiculeDao ?? VehiculeDao(),
+       conducteurDao = conducteurDao ?? ConducteurDao(),
+       stationDao = stationDao ?? StationDao(),
+       bonDao = bonDao ?? BonDao();
 
   final int vehiculeId;
   final VehiculeDao vehiculeDao;
@@ -157,220 +157,236 @@ class _DetailVehiculeScreenState extends State<DetailVehiculeScreen> {
         child: _chargement
             ? const IndicateurChargement(message: 'Chargement du véhicule...')
             : _erreur != null && vehicule == null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          MessageErreur(message: _erreur),
-                          const SizedBox(height: 16),
-                          FilledButton.icon(
-                            onPressed: _charger,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Réessayer'),
-                          ),
-                        ],
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MessageErreur(message: _erreur),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _charger,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Réessayer'),
                       ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _charger,
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        if (_erreur != null) ...[
-                          MessageErreur(message: _erreur),
-                          const SizedBox(height: 12),
-                        ],
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                    ],
+                  ),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _charger,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (_erreur != null) ...[
+                      MessageErreur(message: _erreur),
+                      const SizedBox(height: 12),
+                    ],
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      backgroundColor:
-                                          scheme.primary.withValues(alpha: 0.12),
-                                      child: Icon(
-                                        Icons.local_shipping_outlined,
-                                        color: scheme.primary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            vehicule!.immatriculation,
-                                            style: theme.textTheme.titleLarge?.copyWith(
+                                CircleAvatar(
+                                  backgroundColor: scheme.primary.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  child: Icon(
+                                    Icons.local_shipping_outlined,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        vehicule!.immatriculation,
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
                                               fontWeight: FontWeight.bold,
                                             ),
-                                          ),
-                                          Text(
-                                            '${vehicule.marqueModele} • '
-                                            '${Constantes.libelleTypeVehicule(vehicule.type)}',
-                                            style: theme.textTheme.bodyMedium,
-                                          ),
-                                        ],
                                       ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: scheme.primaryContainer,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        Constantes.libelleEtatVehicule(vehicule.etat),
-                                        style: theme.textTheme.labelMedium?.copyWith(
-                                          color: scheme.onPrimaryContainer,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Divider(height: 28),
-                                _LigneInfo(
-                                  icone: Icons.local_gas_station_outlined,
-                                  libelle: 'Carburant',
-                                  valeur: Constantes.libelleCarburant(
-                                    vehicule.carburant,
-                                  ),
-                                ),
-                                _LigneInfo(
-                                  icone: Icons.storage_outlined,
-                                  libelle: 'Capacité du réservoir',
-                                  valeur: Formats.litres(vehicule.capaciteReservoir),
-                                ),
-                                _LigneInfo(
-                                  icone: Icons.speed_outlined,
-                                  libelle: 'Kilométrage actuel',
-                                  valeur:
-                                      '${Formats.nombre(vehicule.kilometrage.toInt())} km',
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Card(
-                          child: ListTile(
-                            leading: Icon(
-                              Icons.person_outline,
-                              color: scheme.primary,
-                            ),
-                            title: Text(
-                              _conducteur?.nomComplet ?? 'Aucun conducteur affecté',
-                            ),
-                            subtitle: Text(
-                              _conducteur == null
-                                  ? 'Affectez un conducteur à ce véhicule.'
-                                  : 'Conducteur actuellement affecté',
-                            ),
-                            trailing: TextButton(
-                              onPressed: _gererAffectation,
-                              child: const Text('Gérer'),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _CarteStatistique(
-                                libelle: 'Pleins',
-                                valeur: '${_bons.length}',
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _CarteStatistique(
-                                libelle: 'Litres',
-                                valeur: Formats.litres(
-                                  _bons.fold<double>(0, (total, bon) => total + bon.litres),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _CarteStatistique(
-                                libelle: 'Dépenses',
-                                valeur: Formats.fcfa(
-                                  _bons.fold<double>(
-                                    0,
-                                    (total, bon) => total + bon.montant,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Historique des pleins',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (_bons.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: Text(
-                              'Aucun plein enregistré pour ce véhicule.',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: Colors.black54,
-                              ),
-                            ),
-                          )
-                        else
-                          ..._bons.map((bon) {
-                            final station = _stations[bon.stationId];
-                            return Card(
-                              child: ListTile(
-                                leading: Icon(
-                                  Icons.receipt_long_outlined,
-                                  color: scheme.primary,
-                                ),
-                                title: Text(
-                                  '${bon.numeroBon} • ${Formats.fcfa(bon.montant)}',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                                subtitle: Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(Formats.dateHeure(bon.dateHeure)),
                                       Text(
-                                        '${station?.nom ?? 'Station #${bon.stationId}'} • '
-                                        '${Formats.litres(bon.litres)} • '
-                                        '${Constantes.libelleStatut(bon.statut)}',
+                                        '${vehicule.marqueModele} • '
+                                        '${Constantes.libelleTypeVehicule(vehicule.type)}',
+                                        style: theme.textTheme.bodyMedium,
                                       ),
                                     ],
                                   ),
                                 ),
-                                trailing: Text(
-                                  '${Formats.nombre(bon.kilometrage.toInt())} km',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.black54,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.primaryContainer,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    Constantes.libelleEtatVehicule(
+                                      vehicule.etat,
+                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: scheme.onPrimaryContainer,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                 ),
+                              ],
+                            ),
+                            const Divider(height: 28),
+                            _LigneInfo(
+                              icone: Icons.local_gas_station_outlined,
+                              libelle: 'Carburant',
+                              valeur: Constantes.libelleCarburant(
+                                vehicule.carburant,
                               ),
-                            );
-                          }),
+                            ),
+                            _LigneInfo(
+                              icone: Icons.storage_outlined,
+                              libelle: 'Capacité du réservoir',
+                              valeur: Formats.litres(
+                                vehicule.capaciteReservoir,
+                              ),
+                            ),
+                            _LigneInfo(
+                              icone: Icons.speed_outlined,
+                              libelle: 'Kilométrage actuel',
+                              valeur:
+                                  '${Formats.nombre(vehicule.kilometrage.toInt())} km',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.person_outline,
+                          color: scheme.primary,
+                        ),
+                        title: Text(
+                          _conducteur?.nomComplet ?? 'Aucun conducteur affecté',
+                        ),
+                        subtitle: Text(
+                          _conducteur == null
+                              ? 'Affectez un conducteur à ce véhicule.'
+                              : 'Conducteur actuellement affecté',
+                        ),
+                        trailing: TextButton(
+                          onPressed: _gererAffectation,
+                          child: const Text('Gérer'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _CarteStatistique(
+                            libelle: 'Pleins',
+                            valeur: '${_bons.length}',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _CarteStatistique(
+                            libelle: 'Litres',
+                            valeur: Formats.litres(
+                              _bons.fold<double>(
+                                0,
+                                (total, bon) => total + bon.litres,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _CarteStatistique(
+                            libelle: 'Dépenses',
+                            valeur: Formats.fcfa(
+                              _bons.fold<double>(
+                                0,
+                                (total, bon) => total + bon.montant,
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Historique des pleins',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_bons.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'Aucun plein enregistré pour ce véhicule.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      ..._bons.map((bon) {
+                        final station = _stations[bon.stationId];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Card(
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.receipt_long_outlined,
+                                color: scheme.primary,
+                              ),
+                              title: Text(
+                                '${bon.numeroBon} • ${Formats.fcfa(bon.montant)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(Formats.dateHeure(bon.dateHeure)),
+                                    Text(
+                                      '${station?.nom ?? 'Station #${bon.stationId}'} • '
+                                      '${Formats.litres(bon.litres)} • '
+                                      '${Constantes.libelleStatut(bon.statut)}',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              trailing: Text(
+                                '${Formats.nombre(bon.kilometrage.toInt())} km',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
       ),
     );
   }
@@ -394,12 +410,14 @@ class _LigneInfo extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Icon(icone, size: 20, color: Colors.black54),
+          Icon(icone, size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(child: Text(libelle, style: theme.textTheme.bodyMedium)),
           Text(
             valeur,
-            style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -421,17 +439,22 @@ class _CarteStatistique extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
         child: Column(
           children: [
-            Text(
-              valeur,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                valeur,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(height: 4),
             Text(
               libelle,
-              style: theme.textTheme.labelSmall?.copyWith(color: Colors.black54),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

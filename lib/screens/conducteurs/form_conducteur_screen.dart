@@ -206,7 +206,7 @@ class _FormConducteurScreenState extends State<FormConducteurScreen> {
                         'L\'affectation à un véhicule se gère depuis la liste des '
                         'conducteurs ou le détail d\'un véhicule, avec historique.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.black54,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 20),

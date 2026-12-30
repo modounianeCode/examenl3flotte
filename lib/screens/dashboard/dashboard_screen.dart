@@ -10,9 +10,11 @@ import '../../models/station.dart';
 import '../../models/vehicule.dart';
 import '../../utils/constantes.dart';
 import '../../utils/formats.dart';
+import '../../utils/theme.dart';
 import '../../widgets/badge_statut.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
+import '../../widgets/section_titre.dart';
 
 /// Tableau de bord du gestionnaire :
 /// véhicules (dont actifs), conducteurs, pleins par statut, litres,
@@ -25,10 +27,10 @@ class DashboardScreen extends StatefulWidget {
     ConducteurDao? conducteurDao,
     StationDao? stationDao,
     BonDao? bonDao,
-  })  : vehiculeDao = vehiculeDao ?? VehiculeDao(),
-        conducteurDao = conducteurDao ?? ConducteurDao(),
-        stationDao = stationDao ?? StationDao(),
-        bonDao = bonDao ?? BonDao();
+  }) : vehiculeDao = vehiculeDao ?? VehiculeDao(),
+       conducteurDao = conducteurDao ?? ConducteurDao(),
+       stationDao = stationDao ?? StationDao(),
+       bonDao = bonDao ?? BonDao();
 
   final VehiculeDao vehiculeDao;
   final ConducteurDao conducteurDao;
@@ -107,11 +109,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final liste = [...entree.value]
           ..sort((a, b) => a.kilometrage.compareTo(b.kilometrage));
         if (liste.length < 2) continue;
-        final distance =
-            liste.last.kilometrage - liste.first.kilometrage;
+        final distance = liste.last.kilometrage - liste.first.kilometrage;
         if (distance <= 0) continue;
-        final litres =
-            liste.fold<double>(0, (total, bon) => total + bon.litres);
+        final litres = liste.fold<double>(
+          0,
+          (total, bon) => total + bon.litres,
+        );
         consommations.add(
           _ConsommationVehicule(
             vehicule: vehicule,
@@ -161,6 +164,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onPressed: _chargement ? null : _charger,
             icon: const Icon(Icons.refresh),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
@@ -169,27 +173,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 message: 'Chargement des statistiques...',
               )
             : _erreur != null && _bons.isEmpty && _vehicules.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          MessageErreur(message: _erreur!),
-                          const SizedBox(height: 16),
-                          FilledButton.icon(
-                            onPressed: _charger,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Réessayer'),
-                          ),
-                        ],
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MessageErreur(message: _erreur!),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _charger,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Réessayer'),
                       ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _charger,
-                    child: _construireContenu(context),
+                    ],
                   ),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _charger,
+                child: _construireContenu(context),
+              ),
       ),
     );
   }
@@ -202,12 +206,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final vehiculesActifs = _vehicules
         .where((vehicule) => vehicule.etat == Constantes.etatActif)
         .length;
-    final stationsActives =
-        _stations.where((station) => station.actif).length;
-    final totalLitres =
-        _bons.fold<double>(0, (total, bon) => total + bon.litres);
-    final totalMontant =
-        _bons.fold<double>(0, (total, bon) => total + bon.montant);
+    final stationsActives = _stations.where((station) => station.actif).length;
+    final totalLitres = _bons.fold<double>(
+      0,
+      (total, bon) => total + bon.litres,
+    );
+    final totalMontant = _bons.fold<double>(
+      0,
+      (total, bon) => total + bon.montant,
+    );
     final depensesMois = bonsDuMois.fold<double>(
       0,
       (total, bon) => total + bon.montant,
@@ -222,25 +229,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final echecs = _syncParStatut[Constantes.syncEchec] ?? 0;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         if (_erreur != null) ...[
           MessageErreur(message: _erreur!),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
-        Row(
-          children: [
-            Icon(Icons.calendar_month_outlined, color: scheme.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Situation de ${Formats.moisAnnee(maintenant)}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+        SectionTitre(
+          titre: 'Situation de ${Formats.moisAnnee(maintenant)}',
+          icone: Icons.calendar_month_outlined,
+        ),
+        const SizedBox(height: 12),
+        _CarteDepenses(
+          montantMois: depensesMois,
+          montantTotal: totalMontant,
+          litresMois: litresMois,
+          litresTotal: totalLitres,
+          nombrePleinsMois: bonsDuMois.length,
         ),
         const SizedBox(height: 12),
         Row(
@@ -250,23 +255,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icone: Icons.local_shipping_outlined,
                 titre: 'Véhicules',
                 valeur: '${_vehicules.length}',
-                detail: '$vehiculesActifs actif${vehiculesActifs > 1 ? 's' : ''}',
-                couleur: scheme.primary,
+                detail:
+                    '$vehiculesActifs actif${vehiculesActifs > 1 ? 's' : ''}',
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: _CarteStatistique(
                 icone: Icons.people_outline,
                 titre: 'Conducteurs',
                 valeur: '${_conducteurs.length}',
-                detail: 'fiches conducteurs',
-                couleur: Colors.teal,
+                detail: 'fiches enregistrées',
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -274,52 +278,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icone: Icons.receipt_long_outlined,
                 titre: 'Pleins',
                 valeur: '${_bons.length}',
-                detail: '$enAttente en attente',
-                couleur: Colors.indigo,
+                detail: enAttente == 0
+                    ? 'aucun en attente'
+                    : '$enAttente en attente',
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _CarteStatistique(
-                icone: Icons.local_gas_station_outlined,
-                titre: 'Litres',
-                valeur: Formats.litres(totalLitres),
-                detail: '${Formats.litres(litresMois)} ce mois',
-                couleur: Colors.orange,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _CarteStatistique(
-                icone: Icons.payments_outlined,
-                titre: 'Dépenses du mois',
-                valeur: Formats.fcfa(depensesMois),
-                detail: '${Formats.fcfa(totalMontant)} au total',
-                couleur: Colors.green,
-              ),
-            ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: _CarteStatistique(
                 icone: Icons.local_gas_station_outlined,
                 titre: 'Stations',
                 valeur: '${_stations.length}',
-                detail: '$stationsActives active${stationsActives > 1 ? 's' : ''}',
-                couleur: Colors.purple,
+                detail:
+                    '$stationsActives active${stationsActives > 1 ? 's' : ''}',
               ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        _TitreSection(
-          icone: Icons.donut_large_outlined,
+        const SizedBox(height: 24),
+        const SectionTitre(
           titre: 'Pleins par statut',
+          icone: Icons.donut_large_outlined,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -332,32 +313,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     total: _bons.isEmpty ? 0 : _bons.length,
                   ),
                   if (statut != Constantes.statuts.last)
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                 ],
               ],
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        _TitreSection(
-          icone: Icons.people_outline,
+        const SizedBox(height: 24),
+        SectionTitre(
           titre: 'Conducteurs (${_conducteurs.length})',
-          sousTitre:
-              'Les comptes créés avec le rôle Conducteur apparaissent ici automatiquement.',
+          icone: Icons.people_outline,
+          sousTitre: 'Les comptes créés avec le rôle Conducteur apparaissent ici automatiquement.',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (_conducteurs.isEmpty)
-          Card(
+          const Card(
             child: ListTile(
-              leading: const Icon(Icons.person_off_outlined),
-              title: const Text('Aucun conducteur enregistré'),
-              subtitle: const Text(
+              leading: Icon(Icons.person_off_outlined),
+              title: Text('Aucun conducteur enregistré'),
+              subtitle: Text(
                 'Ajoutez un conducteur ou créez un compte avec le rôle Conducteur.',
               ),
             ),
           )
         else
           Card(
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 for (var i = 0; i < _conducteurs.length; i++) ...[
@@ -365,24 +346,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     conducteur: _conducteurs[i],
                     vehicules: _vehicules,
                   ),
-                  if (i < _conducteurs.length - 1) const Divider(height: 1),
+                  if (i < _conducteurs.length - 1)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                 ],
               ],
             ),
           ),
-        const SizedBox(height: 20),
-        _TitreSection(
+        const SizedBox(height: 24),
+        const SectionTitre(
+          titre: 'Consommation moyenne',
           icone: Icons.speed_outlined,
-          titre: 'Consommation moyenne par véhicule',
           sousTitre: 'En litres aux 100 km, à partir des pleins enregistrés.',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (_consommations.isEmpty)
-          Card(
+          const Card(
             child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: const Text('Consommation non calculable'),
-              subtitle: const Text(
+              leading: Icon(Icons.info_outline),
+              title: Text('Consommation non calculable'),
+              subtitle: Text(
                 'Il faut au moins deux pleins avec des kilométrages différents '
                 'pour un même véhicule.',
               ),
@@ -390,47 +372,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
           )
         else
           Card(
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 for (var i = 0; i < _consommations.length; i++) ...[
                   _LigneConsommation(consommation: _consommations[i]),
                   if (i < _consommations.length - 1)
-                    const Divider(height: 1),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                 ],
               ],
             ),
           ),
-        const SizedBox(height: 20),
-        _TitreSection(
-          icone: Icons.cloud_outlined,
+        const SizedBox(height: 24),
+        const SectionTitre(
           titre: 'Synchronisation',
+          icone: Icons.cloud_outlined,
+          sousTitre: 'Répartition des bons enregistrés sur cet appareil.',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
             child: Row(
               children: [
                 Expanded(
                   child: _ElementSync(
                     icone: Icons.cloud_upload_outlined,
-                    couleur: Colors.orange,
+                    couleur: AppTheme.alerte,
                     libelle: 'À envoyer',
                     valeur: '$aSynchroniser',
                   ),
                 ),
+                Container(width: 1, height: 44, color: scheme.outlineVariant),
                 Expanded(
                   child: _ElementSync(
                     icone: Icons.cloud_done_outlined,
-                    couleur: Colors.green,
+                    couleur: AppTheme.succes,
                     libelle: 'Synchronisés',
                     valeur: '$synchronises',
                   ),
                 ),
+                Container(width: 1, height: 44, color: scheme.outlineVariant),
                 Expanded(
                   child: _ElementSync(
                     icone: Icons.cloud_off_outlined,
-                    couleur: Colors.red,
+                    couleur: AppTheme.danger,
                     libelle: 'Échecs',
                     valeur: '$echecs',
                   ),
@@ -439,7 +425,126 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _CarteDepenses extends StatelessWidget {
+  const _CarteDepenses({
+    required this.montantMois,
+    required this.montantTotal,
+    required this.litresMois,
+    required this.litresTotal,
+    required this.nombrePleinsMois,
+  });
+
+  final double montantMois;
+  final double montantTotal;
+  final double litresMois;
+  final double litresTotal;
+  final int nombrePleinsMois;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF123A34),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Dépenses du mois',
+            style: theme.textTheme.labelMedium?.copyWith(color: Colors.white70),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Formats.fcfa(montantMois),
+              style: theme.textTheme.headlineMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${Formats.fcfa(montantTotal)} dépensés depuis le début du suivi',
+            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _MiniStat(
+                    libelle: 'Litres ce mois',
+                    valeur: Formats.litres(litresMois),
+                  ),
+                ),
+                Expanded(
+                  child: _MiniStat(
+                    libelle: 'Litres au total',
+                    valeur: Formats.litres(litresTotal),
+                  ),
+                ),
+                Expanded(
+                  child: _MiniStat(
+                    libelle: 'Pleins ce mois',
+                    valeur: '$nombrePleinsMois',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({required this.libelle, required this.valeur});
+
+  final String libelle;
+  final String valeur;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          valeur,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          libelle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: Colors.white70,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -451,18 +556,17 @@ class _CarteStatistique extends StatelessWidget {
     required this.titre,
     required this.valeur,
     required this.detail,
-    required this.couleur,
   });
 
   final IconData icone;
   final String titre;
   final String valeur;
   final String detail;
-  final Color couleur;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -472,12 +576,13 @@ class _CarteStatistique extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: couleur.withValues(alpha: 0.12),
+                    color: scheme.primaryContainer.withValues(alpha: 0.75),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(icone, size: 18, color: couleur),
+                  child: Icon(icone, size: 18, color: scheme.primary),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -486,20 +591,21 @@ class _CarteStatistique extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: Colors.black54,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
                 valeur,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 25,
                 ),
               ),
             ),
@@ -508,57 +614,13 @@ class _CarteStatistique extends StatelessWidget {
               detail,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _TitreSection extends StatelessWidget {
-  const _TitreSection({
-    required this.icone,
-    required this.titre,
-    this.sousTitre,
-  });
-
-  final IconData icone;
-  final String titre;
-  final String? sousTitre;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icone, size: 20, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                titre,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (sousTitre != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  sousTitre!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.black54,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -585,8 +647,8 @@ class _LigneStatut extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 10,
-              height: 10,
+              width: 9,
+              height: 9,
               decoration: BoxDecoration(
                 color: couleur.shade600,
                 shape: BoxShape.circle,
@@ -596,23 +658,25 @@ class _LigneStatut extends StatelessWidget {
             Expanded(
               child: Text(
                 Constantes.libelleStatut(statut),
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             Text(
               '$nombre',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 7),
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: fraction,
-            minHeight: 8,
+            minHeight: 7,
             backgroundColor: couleur.shade100,
             valueColor: AlwaysStoppedAnimation<Color>(couleur.shade600),
           ),
@@ -623,10 +687,7 @@ class _LigneStatut extends StatelessWidget {
 }
 
 class _LigneConducteur extends StatelessWidget {
-  const _LigneConducteur({
-    required this.conducteur,
-    required this.vehicules,
-  });
+  const _LigneConducteur({required this.conducteur, required this.vehicules});
 
   final Conducteur conducteur;
   final List<Vehicule> vehicules;
@@ -646,50 +707,85 @@ class _LigneConducteur extends StatelessWidget {
     String? affectation;
     for (final vehicule in vehicules) {
       if (vehicule.conducteurId == conducteur.id) {
-        affectation =
-            '${vehicule.immatriculation} — ${vehicule.marqueModele}';
+        affectation = '${vehicule.immatriculation} — ${vehicule.marqueModele}';
         break;
       }
     }
     final contact = conducteur.email.trim().isNotEmpty
         ? conducteur.email.trim()
         : (conducteur.telephone.trim().isNotEmpty
-            ? conducteur.telephone.trim()
-            : 'Aucun contact renseigné');
+              ? conducteur.telephone.trim()
+              : 'Aucun contact renseigné');
 
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
-        child: Text(
-          _initiales(),
-          style: TextStyle(
-            color: scheme.onPrimaryContainer,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      title: Text(
-        conducteur.nomComplet,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(contact),
-          Text(
-            affectation == null
-                ? 'Aucun véhicule affecté'
-                : 'Véhicule : $affectation',
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: scheme.primaryContainer,
+            child: Text(
+              _initiales(),
+              style: TextStyle(
+                color: scheme.onPrimaryContainer,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  conducteur.nomComplet,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  contact,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(
+                      affectation == null
+                          ? Icons.person_off_outlined
+                          : Icons.local_shipping_outlined,
+                      size: 15,
+                      color: affectation == null
+                          ? scheme.onSurfaceVariant
+                          : scheme.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        affectation ?? 'Aucun véhicule affecté',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: affectation == null
+                              ? scheme.onSurfaceVariant
+                              : scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      trailing: conducteur.id == null
-          ? null
-          : Chip(
-              label: Text('#${conducteur.id}'),
-              visualDensity: VisualDensity.compact,
-            ),
     );
   }
 }
@@ -716,26 +812,58 @@ class _LigneConsommation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListTile(
-      leading: Icon(
-        Icons.local_shipping_outlined,
-        color: theme.colorScheme.primary,
-      ),
-      title: Text(
-        '${consommation.vehicule.immatriculation} — '
-        '${consommation.vehicule.marqueModele}',
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        '${Formats.litres(consommation.litres)} pour '
-        '${Formats.nombre(consommation.distance.toInt())} km',
-      ),
-      trailing: Text(
-        '${Formats.decimal(consommation.l100)} L/100 km',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.primary,
-        ),
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              Icons.local_shipping_outlined,
+              size: 19,
+              color: scheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  consommation.vehicule.immatriculation,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${consommation.vehicule.marqueModele} • '
+                  '${Formats.litres(consommation.litres)} pour '
+                  '${Formats.nombre(consommation.distance.toInt())} km',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${Formats.decimal(consommation.l100)} L/100',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: scheme.primary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -759,18 +887,21 @@ class _ElementSync extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Icon(icone, color: couleur, size: 24),
+        Icon(icone, color: couleur, size: 22),
         const SizedBox(height: 6),
         Text(
           valeur,
           style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w900,
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           libelle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );

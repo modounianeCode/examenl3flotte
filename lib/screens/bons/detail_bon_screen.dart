@@ -355,7 +355,7 @@ class _DetailBonScreenState extends State<DetailBonScreen> {
                             Text(
                               Formats.dateHeure(bon.dateHeure),
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: Colors.black54,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -562,7 +562,7 @@ class _DetailBonScreenState extends State<DetailBonScreen> {
                               Text(
                                 'Adresse station : ${_station!.adresse}',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.black54,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -626,7 +626,7 @@ class _LigneDetail extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icone, size: 20, color: Colors.black54),
+          Icon(icone, size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(child: Text(libelle, style: theme.textTheme.bodyMedium)),
           const SizedBox(width: 8),

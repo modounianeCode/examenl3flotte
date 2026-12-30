@@ -684,10 +684,16 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                                 : _choisirDate,
                                             icon: const Icon(
                                               Icons.calendar_today_outlined,
-                                              size: 18,
+                                              size: 17,
                                             ),
                                             label: Text(
                                               Formats.date(_dateHeure),
+                                            ),
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -699,10 +705,16 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                                 : _choisirHeure,
                                             icon: const Icon(
                                               Icons.access_time,
-                                              size: 18,
+                                              size: 17,
                                             ),
                                             label: Text(
                                               Formats.heure(_dateHeure),
+                                            ),
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -846,7 +858,11 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                         'Kilométrage actuel : ${Formats.nombre(vehiculeSelectionne.kilometrage.toInt())} km • '
                                         'Carburant : ${Constantes.libelleCarburant(vehiculeSelectionne.carburant)}',
                                         style: theme.textTheme.bodySmall
-                                            ?.copyWith(color: Colors.black54),
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
                                       ),
                                     ],
                                     if (_estConducteur) ...[
@@ -878,7 +894,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                                         .textTheme
                                                         .labelMedium
                                                         ?.copyWith(
-                                                          color: Colors.black54,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onSurfaceVariant,
                                                         ),
                                                   ),
                                                   Text(
@@ -899,7 +917,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                                         .textTheme
                                                         .bodySmall
                                                         ?.copyWith(
-                                                          color: Colors.black54,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onSurfaceVariant,
                                                         ),
                                                   ),
                                                 ],
@@ -1029,7 +1049,11 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                       'litres ≤ capacité du réservoir, kilométrage croissant, '
                                       'anti-doublon.',
                                       style: theme.textTheme.bodySmall
-                                          ?.copyWith(color: Colors.black54),
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -1093,7 +1117,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                         '« En attente de validation ».',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.black54,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ],

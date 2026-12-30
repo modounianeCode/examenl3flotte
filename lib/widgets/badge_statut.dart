@@ -30,21 +30,22 @@ class BadgeStatut extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 9,
-        vertical: compact ? 2 : 4,
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 3 : 5,
       ),
       decoration: BoxDecoration(
         color: couleur.shade50,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: couleur.shade200),
       ),
       child: Text(
         Constantes.libelleStatut(statut),
-        style: (compact ? theme.textTheme.labelSmall : theme.textTheme.labelMedium)
-            ?.copyWith(
-          color: couleur.shade800,
-          fontWeight: FontWeight.w600,
-        ),
+        style:
+            (compact ? theme.textTheme.labelSmall : theme.textTheme.labelMedium)
+                ?.copyWith(
+                  color: couleur.shade800,
+                  fontWeight: FontWeight.w700,
+                ),
       ),
     );
   }

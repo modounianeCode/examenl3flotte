@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/auth_service.dart';
 import '../../utils/constantes.dart';
+import '../../utils/theme.dart';
 import '../../widgets/champ_texte.dart';
 import '../../widgets/message_erreur.dart';
 import 'inscription_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   LoginScreen({super.key, AuthService? authService})
-      : authService = authService ?? AuthService();
+    : authService = authService ?? AuthService();
 
   final AuthService authService;
 
@@ -90,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
           onTap: () => FocusScope.of(context).unfocus(),
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: AutofillGroup(
@@ -99,36 +100,45 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 76,
-                          height: 76,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: scheme.primaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.local_gas_station_rounded,
-                            size: 40,
-                            color: scheme.onPrimaryContainer,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          Constantes.appNom,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: scheme.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Gestion de la flotte et des bons de carburant',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.black54,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 58,
+                              height: 58,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF123A34),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Icon(
+                                Icons.local_gas_station_rounded,
+                                size: 30,
+                                color: AppTheme.accentCarburant,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    Constantes.appNom,
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w900,
+                                          color: AppTheme.encre,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Gestion de la flotte et des bons de carburant',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 28),
                         Card(
@@ -140,10 +150,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Text(
                                   'Connexion',
                                   style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w900,
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Accédez à votre espace gestionnaire ou conducteur.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
                                 if (_erreur != null) ...[
                                   MessageErreur(message: _erreur),
                                   const SizedBox(height: 16),
@@ -159,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   validator: _validerEmail,
                                   enabled: !_chargement,
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 14),
                                 ChampTexte(
                                   controller: _motDePasseController,
                                   label: 'Mot de passe',
@@ -180,6 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           height: 22,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2.5,
+                                            color: Colors.white,
                                           ),
                                         )
                                       : const Text('Se connecter'),
@@ -188,11 +206,20 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         TextButton(
                           onPressed: _chargement ? null : _ouvrirInscription,
                           child: const Text(
                             'Pas encore de compte ? S\'inscrire',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Fonctionne hors ligne : les bons sont stockés sur '
+                          'l\'appareil puis synchronisés.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],

@@ -56,16 +56,16 @@ class _ChampTexteState extends State<ChampTexte> {
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,
-        prefixIcon: widget.prefixIcon == null
-            ? null
-            : Icon(widget.prefixIcon),
+        prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
         suffixIcon: widget.estMotDePasse
             ? IconButton(
                 tooltip: _masque
                     ? 'Afficher le mot de passe'
                     : 'Masquer le mot de passe',
                 icon: Icon(
-                  _masque ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  _masque
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                 ),
                 onPressed: () => setState(() => _masque = !_masque),
               )
