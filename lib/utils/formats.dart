@@ -20,7 +20,9 @@ class Formats {
 
   /// Convertit un texte saisi au format français (virgule ou point).
   static double? versDouble(String texte) {
-    final normalise = texte.trim().replaceAll(' ', '').replaceAll(',', '.');
+    final normalise = texte
+        .replaceAll(RegExp(r'[\s\u00A0\u202F]'), '')
+        .replaceAll(',', '.');
     if (normalise.isEmpty) return null;
     return double.tryParse(normalise);
   }

@@ -4,7 +4,9 @@ import '../../models/utilisateur.dart';
 import '../../services/auth_service.dart';
 import '../../utils/constantes.dart';
 import '../../widgets/message_erreur.dart';
+import '../conducteurs/liste_conducteurs_screen.dart';
 import '../stations/liste_stations_screen.dart';
+import '../vehicules/liste_vehicules_screen.dart';
 
 /// Écran d'accueil provisoire après connexion.
 /// Les modules métier (stations, véhicules, conducteurs, bons, tableau de bord)
@@ -182,6 +184,44 @@ class _AccueilScreenState extends State<AccueilScreen> {
               Card(
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: Icon(
+                        Icons.local_shipping_outlined,
+                        color: scheme.primary,
+                      ),
+                      title: const Text('Véhicules'),
+                      subtitle: const Text(
+                        'Flotte, recherche, détail et historique des pleins',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ListeVehiculesScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(
+                        Icons.people_outline,
+                        color: scheme.primary,
+                      ),
+                      title: const Text('Conducteurs'),
+                      subtitle: const Text(
+                        'Fiches, affectations aux véhicules et historique',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ListeConducteursScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
                     ListTile(
                       leading: Icon(
                         Icons.local_gas_station_outlined,
