@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../database/station_dao.dart';
 import '../../models/station.dart';
+import '../../services/sync_service.dart';
 import '../../widgets/champ_texte.dart';
 import '../../widgets/message_erreur.dart';
 
@@ -80,6 +81,7 @@ class _FormStationScreenState extends State<FormStationScreen> {
       } else {
         await widget.stationDao.inserer(donnees);
       }
+      SyncService.lancerEnArrierePlan();
 
       if (!mounted) return;
       Navigator.of(context).pop(true);

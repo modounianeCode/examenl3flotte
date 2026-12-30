@@ -50,6 +50,22 @@ class ConducteurDao {
     return Conducteur.fromSqliteMap(lignes.first);
   }
 
+  /// Recherche un conducteur par e-mail (insensible à la casse), utilisé pour
+  /// rattacher un compte Conducteur à sa fiche et filtrer ses propres bons.
+  Future<Conducteur?> trouverParEmail(String email) async {
+    final emailNettoye = email.trim().toLowerCase();
+    if (emailNettoye.isEmpty) return null;
+    final db = await _dbHelper.database;
+    final lignes = await db.query(
+      table,
+      where: 'LOWER(email) = ?',
+      whereArgs: [emailNettoye],
+      limit: 1,
+    );
+    if (lignes.isEmpty) return null;
+    return Conducteur.fromSqliteMap(lignes.first);
+  }
+
   Future<List<Conducteur>> lister() async {
     final db = await _dbHelper.database;
     final lignes = await db.query(table, orderBy: 'nom ASC, prenom ASC');

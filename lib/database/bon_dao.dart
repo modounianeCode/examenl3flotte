@@ -68,6 +68,41 @@ class BonDao {
     return saufId == null || existant.id != saufId;
   }
 
+  /// Anti-doublon : même numéro de bon OU mêmes données clés
+  /// (véhicule, date/heure, litres, montant).
+  Future<bool> existeDoublon({
+    required String numeroBon,
+    required int vehiculeId,
+    required DateTime dateHeure,
+    required double litres,
+    required double montant,
+    int? saufId,
+  }) async {
+    final db = await _dbHelper.database;
+    final lignes = await db.query(
+      table,
+      columns: ['id'],
+      where: '''
+        ((UPPER(numero_bon) = ?)
+         OR (vehicule_id = ?
+             AND date_heure = ?
+             AND ABS(litres - ?) < 0.01
+             AND ABS(montant - ?) < 1))
+        ${saufId != null ? 'AND id != ?' : ''}
+      ''',
+      whereArgs: [
+        numeroBon.trim().toUpperCase(),
+        vehiculeId,
+        dateHeure.toIso8601String(),
+        litres,
+        montant,
+        ?saufId,
+      ],
+      limit: 1,
+    );
+    return lignes.isNotEmpty;
+  }
+
   /// Liste filtrée des bons (recherche + filtres date, véhicule, conducteur,
   /// station, statut, synchro).
   Future<List<BonCarburant>> lister({
@@ -168,5 +203,17 @@ class BonDao {
     final db = await _dbHelper.database;
     final resultat = await db.rawQuery('SELECT COUNT(*) AS total FROM $table');
     return (resultat.first['total'] as int?) ?? 0;
+  }
+
+  /// Kilométrage maximal enregistré pour un véhicule (hors bon `saufId`).
+  Future<double?> kilometrageMaxVehicule(int vehiculeId, {int? saufId}) async {
+    final db = await _dbHelper.database;
+    final resultat = await db.rawQuery(
+      'SELECT MAX(kilometrage) AS maxi FROM $table '
+      'WHERE vehicule_id = ?${saufId != null ? ' AND id != ?' : ''}',
+      [vehiculeId, ?saufId],
+    );
+    final valeur = resultat.first['maxi'];
+    return (valeur as num?)?.toDouble();
   }
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../database/conducteur_dao.dart';
 import '../../models/conducteur.dart';
+import '../../services/sync_service.dart';
 import '../../widgets/champ_texte.dart';
 import '../../widgets/message_erreur.dart';
 
@@ -101,6 +102,7 @@ class _FormConducteurScreenState extends State<FormConducteurScreen> {
       } else {
         await widget.conducteurDao.inserer(donnees);
       }
+      SyncService.lancerEnArrierePlan();
 
       if (!mounted) return;
       Navigator.of(context).pop(true);

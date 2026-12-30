@@ -4,6 +4,7 @@ import '../../database/conducteur_dao.dart';
 import '../../database/vehicule_dao.dart';
 import '../../models/conducteur.dart';
 import '../../models/vehicule.dart';
+import '../../services/sync_service.dart';
 import '../../utils/constantes.dart';
 import '../../utils/formats.dart';
 import '../../widgets/indicateur_chargement.dart';
@@ -154,6 +155,7 @@ class _ListeVehiculesScreenState extends State<ListeVehiculesScreen> {
     setState(() => _actionEnCours = true);
     try {
       await widget.vehiculeDao.supprimer(vehicule.id!);
+      SyncService.lancerEnArrierePlan();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Véhicule ${vehicule.immatriculation} supprimé.')),

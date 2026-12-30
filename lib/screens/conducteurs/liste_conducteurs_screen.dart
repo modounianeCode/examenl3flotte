@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../database/conducteur_dao.dart';
 import '../../database/vehicule_dao.dart';
 import '../../models/conducteur.dart';
+import '../../services/sync_service.dart';
 import '../../models/vehicule.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
@@ -156,6 +157,7 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
     setState(() => _actionEnCours = true);
     try {
       await widget.conducteurDao.supprimer(conducteur.id!);
+      SyncService.lancerEnArrierePlan();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${conducteur.nomComplet} supprimé.')),

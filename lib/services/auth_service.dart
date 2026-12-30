@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../database/conducteur_dao.dart';
 import '../database/utilisateur_dao.dart';
+import '../models/conducteur.dart';
 import '../models/utilisateur.dart';
 import '../utils/constantes.dart';
 
@@ -13,13 +15,16 @@ class AuthService {
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     UtilisateurDao? dao,
+    ConducteurDao? conducteurDao,
   })  : _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
-        _dao = dao ?? UtilisateurDao();
+        _dao = dao ?? UtilisateurDao(),
+        _conducteurDao = conducteurDao ?? ConducteurDao();
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final UtilisateurDao _dao;
+  final ConducteurDao _conducteurDao;
 
   /// Flux d'état de connexion : pilote l'AuthGate et la session conservée.
   Stream<User?> get changementsAuth => _auth.authStateChanges();
@@ -74,6 +79,7 @@ class AuthService {
       });
 
       await _dao.enregistrer(utilisateur);
+      await _assurerFicheConducteur(utilisateur);
       return utilisateur;
     } catch (_) {
       // Évite un compte Auth sans profil Firestore/exploitable.
@@ -112,7 +118,10 @@ class AuthService {
 
     // Le cache local répond immédiatement, même hors connexion.
     final local = await _dao.trouverParUid(user.uid);
-    if (local != null) return local;
+    if (local != null) {
+      await _assurerFicheConducteur(local);
+      return local;
+    }
 
     return _chargerProfil(user);
   }
@@ -150,6 +159,7 @@ class AuthService {
       }
 
       await _dao.enregistrer(profil);
+      await _assurerFicheConducteur(profil);
       return profil;
     } catch (_) {
       // Hors connexion ou service distant indisponible : repli SQLite.
@@ -157,6 +167,27 @@ class AuthService {
       if (local != null) return local;
       rethrow;
     }
+  }
+
+  /// Un compte Conducteur dispose automatiquement de sa fiche dans
+  /// `conducteurs` : elle apparaît dans la liste des conducteurs et sur le
+  /// tableau de bord du gestionnaire, et permet au conducteur d'enregistrer
+  /// ses propres bons sans choisir son nom.
+  Future<void> _assurerFicheConducteur(Utilisateur utilisateur) async {
+    if (utilisateur.role != Constantes.roleConducteur) return;
+    final email = utilisateur.email.trim().toLowerCase();
+    if (email.isEmpty) return;
+    final existante = await _conducteurDao.trouverParEmail(email);
+    if (existante != null) return;
+
+    await _conducteurDao.inserer(
+      Conducteur(
+        nom: utilisateur.nom.trim(),
+        prenom: utilisateur.prenom.trim(),
+        telephone: utilisateur.telephone.trim(),
+        email: email,
+      ),
+    );
   }
 
   /// Traduit les erreurs Firebase en messages français compréhensibles.

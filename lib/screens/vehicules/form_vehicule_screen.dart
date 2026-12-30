@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../database/vehicule_dao.dart';
 import '../../models/vehicule.dart';
+import '../../services/sync_service.dart';
 import '../../utils/constantes.dart';
 import '../../utils/formats.dart';
 import '../../widgets/champ_texte.dart';
@@ -128,6 +129,7 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
       } else {
         await widget.vehiculeDao.inserer(donnees);
       }
+      SyncService.lancerEnArrierePlan();
 
       if (!mounted) return;
       Navigator.of(context).pop(true);

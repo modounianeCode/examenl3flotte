@@ -5,6 +5,7 @@ import '../../database/vehicule_dao.dart';
 import '../../models/affectation.dart';
 import '../../models/conducteur.dart';
 import '../../models/vehicule.dart';
+import '../../services/sync_service.dart';
 import '../../utils/formats.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
@@ -143,6 +144,7 @@ class _AffectationScreenState extends State<AffectationScreen> {
         vehiculeId: vehiculeId,
         conducteurId: conducteurId,
       );
+      SyncService.lancerEnArrierePlan();
       if (!mounted) return;
       final vehicule = _vehiculesParId[vehiculeId];
       final conducteur = _conducteursParId[conducteurId];
@@ -190,6 +192,7 @@ class _AffectationScreenState extends State<AffectationScreen> {
 
     try {
       await widget.conducteurDao.terminerAffectation(affectation.id!);
+      SyncService.lancerEnArrierePlan();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Affectation terminée.')),

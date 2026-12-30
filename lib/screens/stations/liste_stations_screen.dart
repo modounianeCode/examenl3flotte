@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../database/station_dao.dart';
 import '../../models/station.dart';
+import '../../services/sync_service.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
 import 'form_station_screen.dart';
@@ -124,6 +125,7 @@ class _ListeStationsScreenState extends State<ListeStationsScreen> {
     setState(() => _actionEnCours = true);
     try {
       await widget.stationDao.changerActif(station.id!, nouvelEtat);
+      SyncService.lancerEnArrierePlan();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
