@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function estGestionnaire() {
+      return estConnecte() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gestionnaire';
+    }
+
+    // Profils utilisateurs : chacun lit et modifie son propre profil,
+    // sans jamais pouvoir changer son rôle. Le gestionnaire lit tous les profils.
+    match /users/{uid} {
+      allow read: if estConnecte() && (request.auth.uid == uid || estGestionnaire());
+
+      allow create: if estConnecte()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['nom', 'prenom', 'email', 'role'])
+        && request.resource.data.role in ['gestionnaire', 'conducteur']
+        && request.resource.data.email == request.auth.token.email;
+
+      allow update: if estConnecte()
+        && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
+
+      allow delete: if false;
+    }
+
+    // Les règles des collections métier (stations, vehicules, conducteurs,
+    // affectations, bons, bons_images) seront ajoutées avec leurs modules.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
