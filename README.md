@@ -290,20 +290,20 @@ flutter analyze
 flutter test
 ```
 
-## Livrables attendus
+## Documentation technique
 
-- code source accessible depuis GitHub ;
+Le document technique complet est disponible à la racine du projet :
+
+- `Document_Technique_Flotte_Carburant.pdf` (15 pages) : choix technologiques, architecture, schéma SQLite, Firebase et règles, fonctionnalités, logo, captures d’écran, tickets OCR, tests, installation et signature de l’APK.
+- `docs/document_technique.html` : source HTML du document.
+- `docs/captures/` : captures d’écran utilisées dans le rapport.
+
+## Livrables remis
+
+- code source accessible depuis GitHub (`modounianeCode/examenl3flotte`, branche `modou`) ;
 - README explicatif ;
-- APK Android signé/installable ;
-- document technique PDF contenant :
-  - les choix technologiques ;
-  - l'architecture ;
-  - le schéma SQLite ;
-  - la configuration Firebase ;
-  - les bibliothèques ;
-  - les principales fonctionnalités ;
-  - les captures d'écrans ;
-  - les procédures d'installation.
+- APK Android signé : `build/app/outputs/flutter-apk/app-release.apk` ;
+- document technique PDF : `Document_Technique_Flotte_Carburant.pdf`.
 
 ## Licence
 
