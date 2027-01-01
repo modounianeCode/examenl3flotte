@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../database/station_dao.dart';
 import '../../models/station.dart';
 import '../../services/sync_service.dart';
+import '../../utils/liens.dart';
 import '../../widgets/etat_vide.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
@@ -326,43 +327,71 @@ class _CarteStation extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.place_outlined,
-                          size: 15,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            '${station.ville} • ${station.adresse}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () => Liens.ouvrirCarte(
+                        context,
+                        '${station.nom}, ${station.adresse}, '
+                        '${station.ville}',
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.place_outlined,
+                              size: 15,
+                              color: theme.colorScheme.primary,
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                '${station.ville} • ${station.adresse}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.open_in_new_rounded,
+                              size: 13,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                     if (station.contact.trim().isNotEmpty) ...[
                       const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.phone_outlined,
-                            size: 14,
-                            color: theme.colorScheme.onSurfaceVariant,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () => Liens.appeler(context, station.contact),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.phone_outlined,
+                                size: 14,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  station.contact,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            station.contact,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ],
@@ -374,6 +403,15 @@ class _CarteStation extends StatelessWidget {
                 onSelected: (action) {
                   if (action == 'modifier') onModifier();
                   if (action == 'actif') onBasculerActif();
+                  if (action == 'itineraire') {
+                    Liens.ouvrirCarte(
+                      context,
+                      '${station.nom}, ${station.adresse}, ${station.ville}',
+                    );
+                  }
+                  if (action == 'appeler') {
+                    Liens.appeler(context, station.contact);
+                  }
                 },
                 itemBuilder: (context) => [
                   const PopupMenuItem(
@@ -384,6 +422,24 @@ class _CarteStation extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
+                  if (station.adresse.trim().isNotEmpty)
+                    const PopupMenuItem(
+                      value: 'itineraire',
+                      child: ListTile(
+                        leading: Icon(Icons.directions_outlined),
+                        title: Text('Itinéraire'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  if (station.contact.trim().isNotEmpty)
+                    const PopupMenuItem(
+                      value: 'appeler',
+                      child: ListTile(
+                        leading: Icon(Icons.phone_outlined),
+                        title: Text('Appeler'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
                   PopupMenuItem(
                     value: 'actif',
                     child: ListTile(

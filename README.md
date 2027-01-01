@@ -26,12 +26,14 @@ L'application permet de gérer les utilisateurs, les stations-service, les condu
 - Consultation de la liste des stations.
 - Ajout, modification et désactivation pour le gestionnaire.
 - Associations de chaque bon à une station.
+- Appel du contact ou ouverture de l'itinéraire dans une application de cartes.
 
 ### Véhicules et conducteurs
 
 - CRUD des véhicules : immatriculation, marque/modèle, type, carburant, capacité du réservoir, kilométrage et état.
 - États pris en charge : actif, immobilisé, maintenance.
 - CRUD des conducteurs : nom, prénom, téléphone, e-mail et numéro de permis.
+- Appel téléphonique et envoi d'e-mail depuis la fiche conducteur (`url_launcher`).
 - Affectation d'un conducteur à un véhicule avec historique des affectations.
 - Recherche de véhicules et de conducteurs.
 - Page de détails d'un véhicule avec historique de ses pleins.
@@ -86,6 +88,7 @@ lib/
 - OCR : Google ML Kit Text Recognition
 - Caméra et galerie : `image_picker`
 - Détection réseau : `connectivity_plus`
+- Liens externes (appel, e-mail, itinéraire) : `url_launcher`
 - Formatage localisé : `intl`
 
 ## Base SQLite
@@ -181,6 +184,17 @@ Trois tickets sont disponibles dans `assets/tickets/` :
 
 Les données OCR doivent toujours être vérifiées manuellement avant l'enregistrement.
 
+## Logo et identité visuelle
+
+Le visuel source fourni se trouve dans `assets/logo/logo.jpeg`. À partir de ce fichier, l'application embarque :
+
+- `assets/logo/logo.png` : logo complet (emblème + nom FlotteCarburant) sur fond transparent, affiché sur l'écran de connexion ;
+- `assets/logo/logo_emblem.png` : emblème seul sur fond transparent ;
+- les icônes de lancement Android dans `android/app/src/main/res/mipmap-*` (adaptatives et héritées) ;
+- l'écran de démarrage Android (`launch_background.xml`, `values-v31/styles.xml`, `drawable-nodpi/launch_image.png`).
+
+La palette du logo s'accorde avec le thème « carnet de bord » de l'application.
+
 ## Autorisations Android
 
 Le fichier `android/app/src/main/AndroidManifest.xml` déclare :
@@ -249,11 +263,22 @@ flutter build apk --split-per-abi
 
 Les fichiers sont produits dans `build/app/outputs/flutter-apk/`.
 
-Pour une APK non divisée :
+Pour générer l'APK release signé (configuration lue depuis `android/key.properties`, non versionné) :
 
 ```bash
-flutter build apk
+flutter build apk --release
 ```
+
+Le keystore local `android/app/upload-keystore.jks` et `android/key.properties` sont ignorés par Git. Sur une autre machine, créer son propre keystore et renseigner :
+
+```properties
+storePassword=<mot_de_passe>
+keyPassword=<mot_de_passe>
+keyAlias=flotte
+storeFile=upload-keystore.jks
+```
+
+L'APK release est ensuite disponible dans `build/app/outputs/flutter-apk/app-release.apk`. Les règles R8 de `android/app/proguard-rules.pro` évitent les avertissements liés aux reconnaisseurs ML Kit optionnels non embarqués.
 
 ## Qualité et vérification
 

@@ -14,6 +14,7 @@ import '../../models/vehicule.dart';
 import '../../services/sync_service.dart';
 import '../../utils/constantes.dart';
 import '../../utils/formats.dart';
+import '../../utils/liens.dart';
 import '../../widgets/badge_statut.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
@@ -564,6 +565,81 @@ class _DetailBonScreenState extends State<DetailBonScreen> {
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
+                              ),
+                            ],
+                            if (_station != null &&
+                                (_station!.contact.trim().isNotEmpty ||
+                                    _station!.adresse.trim().isNotEmpty)) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (_station!.contact.trim().isNotEmpty)
+                                    ActionChip(
+                                      avatar: const Icon(
+                                        Icons.phone_outlined,
+                                        size: 17,
+                                      ),
+                                      label: const Text('Appeler la station'),
+                                      onPressed: () => Liens.appeler(
+                                        context,
+                                        _station!.contact,
+                                      ),
+                                    ),
+                                  if (_station!.adresse.trim().isNotEmpty)
+                                    ActionChip(
+                                      avatar: const Icon(
+                                        Icons.directions_outlined,
+                                        size: 17,
+                                      ),
+                                      label: const Text('Itinéraire'),
+                                      onPressed: () => Liens.ouvrirCarte(
+                                        context,
+                                        '${_station!.nom}, ${_station!.adresse}, '
+                                        '${_station!.ville}',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                            if (_conducteur != null &&
+                                (_conducteur!.telephone.trim().isNotEmpty ||
+                                    _conducteur!.email.trim().isNotEmpty)) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (_conducteur!.telephone.trim().isNotEmpty)
+                                    ActionChip(
+                                      avatar: const Icon(
+                                        Icons.phone_outlined,
+                                        size: 17,
+                                      ),
+                                      label: const Text(
+                                        'Appeler le conducteur',
+                                      ),
+                                      onPressed: () => Liens.appeler(
+                                        context,
+                                        _conducteur!.telephone,
+                                      ),
+                                    ),
+                                  if (_conducteur!.email.trim().isNotEmpty)
+                                    ActionChip(
+                                      avatar: const Icon(
+                                        Icons.mail_outline,
+                                        size: 17,
+                                      ),
+                                      label: const Text('E-mail conducteur'),
+                                      onPressed: () => Liens.envoyerEmail(
+                                        context,
+                                        _conducteur!.email,
+                                        sujet:
+                                            'Bon de carburant ${bon.numeroBon}',
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
                           ],

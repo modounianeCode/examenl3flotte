@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/auth_service.dart';
 import '../../utils/constantes.dart';
-import '../../utils/theme.dart';
 import '../../widgets/champ_texte.dart';
 import '../../widgets/message_erreur.dart';
 import 'inscription_screen.dart';
@@ -100,47 +99,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
+                        Column(
                           children: [
-                            Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF123A34),
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: const Icon(
-                                Icons.local_gas_station_rounded,
-                                size: 30,
-                                color: AppTheme.accentCarburant,
-                              ),
+                            Image.asset(
+                              'assets/logo/logo.png',
+                              height: 112,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'Logo ${Constantes.appNom}',
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    Constantes.appNom,
-                                    style: theme.textTheme.headlineSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w900,
-                                          color: AppTheme.encre,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Gestion de la flotte et des bons de carburant',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
+                            const SizedBox(height: 8),
+                            Text(
+                              'Gestion de la flotte et des bons de carburant',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 24),
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(20),

@@ -5,6 +5,7 @@ import '../../database/vehicule_dao.dart';
 import '../../models/conducteur.dart';
 import '../../services/sync_service.dart';
 import '../../models/vehicule.dart';
+import '../../utils/liens.dart';
 import '../../widgets/etat_vide.dart';
 import '../../widgets/indicateur_chargement.dart';
 import '../../widgets/message_erreur.dart';
@@ -307,24 +308,22 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           if (conducteur.telephone.isNotEmpty)
-                                            Text(
-                                              conducteur.telephone,
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color:
-                                                        scheme.onSurfaceVariant,
-                                                  ),
+                                            _LigneContact(
+                                              icone: Icons.phone_outlined,
+                                              texte: conducteur.telephone,
+                                              onTap: () => Liens.appeler(
+                                                context,
+                                                conducteur.telephone,
+                                              ),
                                             ),
                                           if (conducteur.email.isNotEmpty)
-                                            Text(
-                                              conducteur.email,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color:
-                                                        scheme.onSurfaceVariant,
-                                                  ),
+                                            _LigneContact(
+                                              icone: Icons.mail_outline,
+                                              texte: conducteur.email,
+                                              onTap: () => Liens.envoyerEmail(
+                                                context,
+                                                conducteur.email,
+                                              ),
                                             ),
                                           if ((conducteur.numeroPermis ?? '')
                                               .trim()
@@ -410,6 +409,21 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
                                         if (action == 'modifier') {
                                           _modifier(conducteur);
                                         }
+                                        if (action == 'appeler') {
+                                          Liens.appeler(
+                                            context,
+                                            conducteur.telephone,
+                                          );
+                                        }
+                                        if (action == 'email') {
+                                          Liens.envoyerEmail(
+                                            context,
+                                            conducteur.email,
+                                            sujet:
+                                                'Flotte & Carburant — '
+                                                '${conducteur.nomComplet}',
+                                          );
+                                        }
                                         if (action == 'affecter') {
                                           _ouvrirAffectation(conducteur);
                                         }
@@ -417,8 +431,8 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
                                           _supprimer(conducteur);
                                         }
                                       },
-                                      itemBuilder: (context) => const [
-                                        PopupMenuItem(
+                                      itemBuilder: (context) => [
+                                        const PopupMenuItem(
                                           value: 'modifier',
                                           child: ListTile(
                                             leading: Icon(Icons.edit_outlined),
@@ -426,7 +440,27 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
                                             contentPadding: EdgeInsets.zero,
                                           ),
                                         ),
-                                        PopupMenuItem(
+                                        if (conducteur.telephone.isNotEmpty)
+                                          const PopupMenuItem(
+                                            value: 'appeler',
+                                            child: ListTile(
+                                              leading: Icon(
+                                                Icons.phone_outlined,
+                                              ),
+                                              title: Text('Appeler'),
+                                              contentPadding: EdgeInsets.zero,
+                                            ),
+                                          ),
+                                        if (conducteur.email.isNotEmpty)
+                                          const PopupMenuItem(
+                                            value: 'email',
+                                            child: ListTile(
+                                              leading: Icon(Icons.mail_outline),
+                                              title: Text('Envoyer un e-mail'),
+                                              contentPadding: EdgeInsets.zero,
+                                            ),
+                                          ),
+                                        const PopupMenuItem(
                                           value: 'affecter',
                                           child: ListTile(
                                             leading: Icon(Icons.swap_horiz),
@@ -436,7 +470,7 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
                                             contentPadding: EdgeInsets.zero,
                                           ),
                                         ),
-                                        PopupMenuItem(
+                                        const PopupMenuItem(
                                           value: 'supprimer',
                                           child: ListTile(
                                             leading: Icon(Icons.delete_outline),
@@ -454,6 +488,48 @@ class _ListeConducteursScreenState extends State<ListeConducteursScreen> {
                         },
                       ),
                     ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ligne de coordonnées cliquable (appel téléphonique ou e-mail).
+class _LigneContact extends StatelessWidget {
+  const _LigneContact({
+    required this.icone,
+    required this.texte,
+    required this.onTap,
+  });
+
+  final IconData icone;
+  final String texte;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            Icon(icone, size: 14, color: scheme.primary),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                texte,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
         ),

@@ -10,6 +10,7 @@ import '../../models/station.dart';
 import '../../models/vehicule.dart';
 import '../../utils/constantes.dart';
 import '../../utils/formats.dart';
+import '../../utils/liens.dart';
 import '../../utils/theme.dart';
 import '../../widgets/badge_statut.dart';
 import '../../widgets/indicateur_chargement.dart';
@@ -745,14 +746,57 @@ class _LigneConducteur extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  contact,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                if (conducteur.email.trim().isNotEmpty ||
+                    conducteur.telephone.trim().isNotEmpty)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () {
+                      if (conducteur.email.trim().isNotEmpty) {
+                        Liens.envoyerEmail(
+                          context,
+                          conducteur.email,
+                          sujet:
+                              'Flotte & Carburant — ${conducteur.nomComplet}',
+                        );
+                      } else {
+                        Liens.appeler(context, conducteur.telephone);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Icon(
+                            conducteur.email.trim().isNotEmpty
+                                ? Icons.mail_outline
+                                : Icons.phone_outlined,
+                            size: 14,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              contact,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    contact,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
