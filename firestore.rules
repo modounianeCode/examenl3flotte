@@ -7,11 +7,14 @@ service cloud.firestore {
     }
 
     function emailConnecte() {
-      return request.auth.token.email.lower();
+      return request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
     }
 
     function roleUtilisateur() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      let chemin = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(chemin) ? get(chemin).data.role : '';
     }
 
     function estGestionnaire() {
@@ -24,12 +27,12 @@ service cloud.firestore {
 
     function estProprietaireBon(donnees) {
       return donnees.conducteur_email is string
-        && donnees.conducteur_email == emailConnecte();
+        && donnees.conducteur_email.lower() == emailConnecte();
     }
 
     function estProprietaireImage(donnees) {
       return donnees.conducteur_email is string
-        && donnees.conducteur_email == emailConnecte();
+        && donnees.conducteur_email.lower() == emailConnecte();
     }
 
     // Profils utilisateurs : chacun lit et modifie son propre profil,
@@ -41,7 +44,7 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.resource.data.keys().hasAll(['nom', 'prenom', 'email', 'role'])
         && request.resource.data.role in ['gestionnaire', 'conducteur']
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email.lower() == request.auth.token.email.lower();
 
       allow update: if estConnecte()
         && request.auth.uid == uid

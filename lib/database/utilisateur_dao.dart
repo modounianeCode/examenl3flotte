@@ -5,7 +5,8 @@ import 'db_helper.dart';
 
 /// Opérations CRUD sur la table locale `users`.
 class UtilisateurDao {
-  UtilisateurDao({DbHelper? dbHelper}) : _dbHelper = dbHelper ?? DbHelper.instance;
+  UtilisateurDao({DbHelper? dbHelper})
+    : _dbHelper = dbHelper ?? DbHelper.instance;
 
   final DbHelper _dbHelper;
   static const String table = 'users';
@@ -23,20 +24,31 @@ class UtilisateurDao {
   Future<void> enregistrer(Utilisateur utilisateur) async {
     final db = await _dbHelper.database;
     final existant = await trouverParUid(utilisateur.uidDistant);
-    if (existant == null) {
-      await db.insert(
-        table,
-        utilisateur.toSqliteMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-    } else {
+    if (existant != null) {
       await db.update(
         table,
         utilisateur.copyWith(id: existant.id).toSqliteMap(),
         where: 'uid_distant = ?',
         whereArgs: [utilisateur.uidDistant],
       );
+      return;
     }
+
+    // L'e-mail est unique : on supprime un éventuel ancien profil local
+    // orphelin (ancien uid) portant le même e-mail avant d'insérer.
+    await db.delete(
+      table,
+      where: 'LOWER(email) = ? AND uid_distant != ?',
+      whereArgs: [
+        utilisateur.email.trim().toLowerCase(),
+        utilisateur.uidDistant,
+      ],
+    );
+    await db.insert(
+      table,
+      utilisateur.toSqliteMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<Utilisateur?> trouverParUid(String uidDistant) async {

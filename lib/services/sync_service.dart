@@ -444,7 +444,9 @@ class SyncService {
                 .doc(bonDocId)
                 .set({
                   'numero_bon': bon.numeroBon,
-                  'conducteur_email': conducteur?.email ?? '',
+                  'conducteur_email': (conducteur?.email ?? '')
+                      .trim()
+                      .toLowerCase(),
                   'mime': _mimeDepuisChemin(chemin),
                   'taille': octets.length,
                   'image_base64': base64Encode(octets),
@@ -715,9 +717,16 @@ class SyncService {
     final stations = await _stationDao.lister();
     final conducteurs = await _conducteurDao.lister();
     final vehicules = await _vehiculeDao.lister();
-    final imagesSnapshot = await _firestore
-        .collection(Constantes.collectionBonsImages)
-        .get();
+    Query<Map<String, dynamic>> requeteImages = _firestore.collection(
+      Constantes.collectionBonsImages,
+    );
+    if (!estGestionnaire) {
+      requeteImages = requeteImages.where(
+        'conducteur_email',
+        isEqualTo: profil.email.trim().toLowerCase(),
+      );
+    }
+    final imagesSnapshot = await requeteImages.get();
     final imagesParBon = {
       for (final doc in imagesSnapshot.docs) doc.id: doc.data(),
     };

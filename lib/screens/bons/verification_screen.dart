@@ -722,6 +722,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                     ),
                                     const SizedBox(height: 14),
                                     DropdownButtonFormField<int>(
+                                      isExpanded: true,
                                       key: ValueKey(
                                         'station-${_stationId ?? 0}',
                                       ),
@@ -739,6 +740,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                               value: station.id,
                                               child: Text(
                                                 '${station.nom} (${station.ville})',
+                                                maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
@@ -755,6 +757,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                     ),
                                     const SizedBox(height: 14),
                                     DropdownButtonFormField<String>(
+                                      isExpanded: true,
                                       key: ValueKey(
                                         'carburant-$_typeCarburant',
                                       ),
@@ -773,6 +776,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                                 Constantes.libelleCarburant(
                                                   carburant,
                                                 ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
                                           )
@@ -810,6 +815,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                     ),
                                     const SizedBox(height: 14),
                                     DropdownButtonFormField<int>(
+                                      isExpanded: true,
                                       key: ValueKey(
                                         'vehicule-${_vehiculeId ?? 0}',
                                       ),
@@ -827,6 +833,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                               value: vehicule.id,
                                               child: Text(
                                                 '${vehicule.immatriculation} — ${vehicule.marqueModele}',
+                                                maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
@@ -931,6 +938,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                     ] else ...[
                                       const SizedBox(height: 14),
                                       DropdownButtonFormField<int>(
+                                        isExpanded: true,
                                         key: ValueKey(
                                           'conducteur-${_conducteurId ?? 0}',
                                         ),
@@ -948,6 +956,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                                 value: conducteur.id,
                                                 child: Text(
                                                   conducteur.nomComplet,
+                                                  maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                 ),

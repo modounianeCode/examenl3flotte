@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -16,15 +18,43 @@ class AuthService {
     FirebaseFirestore? firestore,
     UtilisateurDao? dao,
     ConducteurDao? conducteurDao,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance,
-        _dao = dao ?? UtilisateurDao(),
-        _conducteurDao = conducteurDao ?? ConducteurDao();
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _firestore = firestore ?? FirebaseFirestore.instance,
+       _dao = dao ?? UtilisateurDao(),
+       _conducteurDao = conducteurDao ?? ConducteurDao();
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final UtilisateurDao _dao;
   final ConducteurDao _conducteurDao;
+
+  /// Opération d'inscription ou de connexion en cours. L'écoute
+  /// `authStateChanges` peut se déclencher avant que le profil Firestore et
+  /// SQLite ne soient enregistrés : on attend la fin de l'opération pour
+  /// éviter de créer un profil par défaut en parallèle.
+  Completer<void>? _operationAuthEnCours;
+
+  Future<T> _executerOperationAuth<T>(Future<T> Function() action) async {
+    while (_operationAuthEnCours != null) {
+      await _operationAuthEnCours!.future;
+    }
+    final completer = Completer<void>();
+    _operationAuthEnCours = completer;
+    try {
+      return await action();
+    } finally {
+      if (identical(_operationAuthEnCours, completer)) {
+        _operationAuthEnCours = null;
+      }
+      if (!completer.isCompleted) completer.complete();
+    }
+  }
+
+  Future<void> _attendreOperationAuth() async {
+    while (_operationAuthEnCours != null) {
+      await _operationAuthEnCours!.future;
+    }
+  }
 
   /// Flux d'état de connexion : pilote l'AuthGate et la session conservée.
   Stream<User?> get changementsAuth => _auth.authStateChanges();
@@ -42,64 +72,74 @@ class AuthService {
     required String email,
     required String motDePasse,
     required String role,
-  }) async {
-    final emailNettoye = email.trim().toLowerCase();
-    final roleChoisi =
-        Constantes.roles.contains(role) ? role : Constantes.roleConducteur;
+  }) {
+    return _executerOperationAuth(() async {
+      final emailNettoye = email.trim().toLowerCase();
+      final roleChoisi = Constantes.roles.contains(role)
+          ? role
+          : Constantes.roleConducteur;
 
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: emailNettoye,
-      password: motDePasse,
-    );
-    final user = credential.user!;
-
-    try {
-      final nomComplet = '$prenom $nom'.trim();
-      if (nomComplet.isNotEmpty) {
-        await user.updateDisplayName(nomComplet);
-      }
-
-      final utilisateur = Utilisateur(
-        uidDistant: user.uid,
-        nom: nom.trim(),
-        prenom: prenom.trim(),
-        adresse: adresse.trim(),
-        telephone: telephone.trim(),
-        email: (user.email ?? emailNettoye).toLowerCase(),
-        role: roleChoisi,
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: emailNettoye,
+        password: motDePasse,
       );
+      final user = credential.user!;
 
-      await _firestore
-          .collection(Constantes.collectionUsers)
-          .doc(user.uid)
-          .set({
-        ...utilisateur.toFirestoreMap(),
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-
-      await _dao.enregistrer(utilisateur);
-      await _assurerFicheConducteur(utilisateur);
-      return utilisateur;
-    } catch (_) {
-      // Évite un compte Auth sans profil Firestore/exploitable.
       try {
-        await user.delete();
+        final nomComplet = '$prenom $nom'.trim();
+        if (nomComplet.isNotEmpty) {
+          await user.updateDisplayName(nomComplet);
+        }
+
+        final utilisateur = Utilisateur(
+          uidDistant: user.uid,
+          nom: nom.trim(),
+          prenom: prenom.trim(),
+          adresse: adresse.trim(),
+          telephone: telephone.trim(),
+          email: (user.email ?? emailNettoye).trim().toLowerCase(),
+          role: roleChoisi,
+        );
+
+        await _firestore
+            .collection(Constantes.collectionUsers)
+            .doc(user.uid)
+            .set({
+              ...utilisateur.toFirestoreMap(),
+              'createdAt': FieldValue.serverTimestamp(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+
+        await _dao.enregistrer(utilisateur);
+        await _assurerFicheConducteur(utilisateur);
+        return utilisateur;
       } catch (_) {
-        await _auth.signOut();
+        // Évite un compte Auth sans profil Firestore/exploitable.
+        try {
+          await _dao.supprimerParUid(user.uid);
+        } catch (_) {
+          // Nettoie au mieux le cache local.
+        }
+        try {
+          await user.delete();
+        } catch (_) {
+          await _auth.signOut();
+        }
+        rethrow;
       }
-      rethrow;
-    }
+    });
   }
 
   /// Connexion : authentifie puis charge le profil (distant, repli local).
-  Future<Utilisateur> connecter(String email, String motDePasse) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim().toLowerCase(),
-      password: motDePasse,
-    );
-    final user = credential.user!;
-    return _chargerProfil(user);
+  Future<Utilisateur> connecter(String email, String motDePasse) {
+    return _executerOperationAuth(() async {
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim().toLowerCase(),
+        password: motDePasse,
+      );
+      final user = credential.user!;
+      return _chargerProfil(user);
+    });
   }
 
   /// Déconnexion : ferme la session Firebase et purge le cache local.
@@ -113,6 +153,7 @@ class AuthService {
 
   /// Profil de l'utilisateur connecté, pour restaurer la session au démarrage.
   Future<Utilisateur?> utilisateurCourant() async {
+    await _attendreOperationAuth();
     final user = _auth.currentUser;
     if (user == null) return null;
 
@@ -152,10 +193,10 @@ class AuthService {
             .collection(Constantes.collectionUsers)
             .doc(user.uid)
             .set({
-          ...profil.toFirestoreMap(),
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+              ...profil.toFirestoreMap(),
+              'createdAt': FieldValue.serverTimestamp(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
       }
 
       await _dao.enregistrer(profil);
@@ -178,7 +219,23 @@ class AuthService {
     final email = utilisateur.email.trim().toLowerCase();
     if (email.isEmpty) return;
     final existante = await _conducteurDao.trouverParEmail(email);
-    if (existante != null) return;
+    if (existante != null) {
+      // Complète une fiche locale vide laissée par une ancienne tentative
+      // d'inscription interrompue, sans écraser une fiche déjà renseignée.
+      if (existante.nom.trim().isEmpty &&
+          existante.prenom.trim().isEmpty &&
+          (utilisateur.nom.trim().isNotEmpty ||
+              utilisateur.prenom.trim().isNotEmpty)) {
+        await _conducteurDao.modifier(
+          existante.copyWith(
+            nom: utilisateur.nom.trim(),
+            prenom: utilisateur.prenom.trim(),
+            telephone: utilisateur.telephone.trim(),
+          ),
+        );
+      }
+      return;
+    }
 
     await _conducteurDao.inserer(
       Conducteur(

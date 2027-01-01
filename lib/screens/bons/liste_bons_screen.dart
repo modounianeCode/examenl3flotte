@@ -246,6 +246,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       key: ValueKey('statut-${_filtreStatut ?? 'tous'}'),
                       initialValue: _filtreStatut ?? '',
                       decoration: const InputDecoration(
@@ -260,7 +261,11 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                         ...Constantes.statuts.map(
                           (statut) => DropdownMenuItem(
                             value: statut,
-                            child: Text(Constantes.libelleStatut(statut)),
+                            child: Text(
+                              Constantes.libelleStatut(statut),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                       ],
@@ -275,6 +280,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       key: ValueKey('sync-${_filtreSync ?? 'tous'}'),
                       initialValue: _filtreSync ?? '',
                       decoration: const InputDecoration(
@@ -290,18 +296,24 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                           value: Constantes.syncEnAttente,
                           child: Text(
                             Constantes.libelleSync(Constantes.syncEnAttente),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         DropdownMenuItem(
                           value: Constantes.syncSynchronise,
                           child: Text(
                             Constantes.libelleSync(Constantes.syncSynchronise),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         DropdownMenuItem(
                           value: Constantes.syncEchec,
                           child: Text(
                             Constantes.libelleSync(Constantes.syncEchec),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -316,6 +328,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<int>(
+                      isExpanded: true,
                       key: ValueKey('vehicule-${_filtreVehiculeId ?? 0}'),
                       initialValue: _filtreVehiculeId ?? 0,
                       decoration: const InputDecoration(
@@ -334,6 +347,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                                 value: vehicule.id,
                                 child: Text(
                                   '${vehicule.immatriculation} — ${vehicule.marqueModele}',
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -351,6 +365,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                     if (_estGestionnaire) ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<int>(
+                        isExpanded: true,
                         key: ValueKey('conducteur-${_filtreConducteurId ?? 0}'),
                         initialValue: _filtreConducteurId ?? 0,
                         decoration: const InputDecoration(
@@ -369,6 +384,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                                   value: conducteur.id,
                                   child: Text(
                                     conducteur.nomComplet,
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -385,6 +401,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<int>(
+                        isExpanded: true,
                         key: ValueKey('station-${_filtreStationId ?? 0}'),
                         initialValue: _filtreStationId ?? 0,
                         decoration: const InputDecoration(
@@ -403,6 +420,7 @@ class _ListeBonsScreenState extends State<ListeBonsScreen> {
                                   value: station.id,
                                   child: Text(
                                     '${station.nom} (${station.ville})',
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),

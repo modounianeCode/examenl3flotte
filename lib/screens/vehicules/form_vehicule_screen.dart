@@ -11,7 +11,7 @@ import '../../widgets/message_erreur.dart';
 /// Formulaire d'ajout ou de modification d'un véhicule.
 class FormVehiculeScreen extends StatefulWidget {
   FormVehiculeScreen({super.key, VehiculeDao? vehiculeDao, this.vehicule})
-      : vehiculeDao = vehiculeDao ?? VehiculeDao();
+    : vehiculeDao = vehiculeDao ?? VehiculeDao();
 
   final VehiculeDao vehiculeDao;
   final Vehicule? vehicule;
@@ -95,8 +95,9 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
     });
 
     try {
-      final immatriculation =
-          _immatriculationController.text.trim().toUpperCase();
+      final immatriculation = _immatriculationController.text
+          .trim()
+          .toUpperCase();
       final existe = await widget.vehiculeDao.existeImmatriculation(
         immatriculation,
         saufId: widget.vehicule?.id,
@@ -117,8 +118,7 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
         marqueModele: _marqueModeleController.text.trim(),
         type: _type,
         carburant: _carburant,
-        capaciteReservoir:
-            Formats.versDouble(_capaciteController.text) ?? 0,
+        capaciteReservoir: Formats.versDouble(_capaciteController.text) ?? 0,
         kilometrage: Formats.versDouble(_kilometrageController.text) ?? 0,
         etat: _etat,
         conducteurId: widget.vehicule?.conducteurId,
@@ -150,7 +150,9 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_estModification ? 'Modifier le véhicule' : 'Nouveau véhicule'),
+        title: Text(
+          _estModification ? 'Modifier le véhicule' : 'Nouveau véhicule',
+        ),
       ),
       body: SafeArea(
         child: GestureDetector(
@@ -180,7 +182,8 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                                 label: 'Immatriculation',
                                 hint: 'DK-4521-AB',
                                 prefixIcon: Icons.confirmation_number_outlined,
-                                textCapitalization: TextCapitalization.characters,
+                                textCapitalization:
+                                    TextCapitalization.characters,
                                 validator: (v) =>
                                     _obligatoire(v, 'L\'immatriculation'),
                                 enabled: !_chargement,
@@ -198,6 +201,7 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                               ),
                               const SizedBox(height: 14),
                               DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 key: ValueKey('type-$_type'),
                                 initialValue: _type,
                                 decoration: const InputDecoration(
@@ -210,6 +214,8 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                                         value: type,
                                         child: Text(
                                           Constantes.libelleTypeVehicule(type),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     )
@@ -224,18 +230,25 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                               ),
                               const SizedBox(height: 14),
                               DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 key: ValueKey('carburant-$_carburant'),
                                 initialValue: _carburant,
                                 decoration: const InputDecoration(
                                   labelText: 'Carburant compatible',
-                                  prefixIcon: Icon(Icons.local_gas_station_outlined),
+                                  prefixIcon: Icon(
+                                    Icons.local_gas_station_outlined,
+                                  ),
                                 ),
                                 items: Constantes.carburants
                                     .map(
                                       (carburant) => DropdownMenuItem(
                                         value: carburant,
                                         child: Text(
-                                          Constantes.libelleCarburant(carburant),
+                                          Constantes.libelleCarburant(
+                                            carburant,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     )
@@ -254,9 +267,10 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                                 label: 'Capacité du réservoir (litres)',
                                 hint: '120',
                                 prefixIcon: Icons.storage_outlined,
-                                keyboardType: const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 validator: _validerCapacite,
                                 enabled: !_chargement,
                               ),
@@ -266,14 +280,16 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                                 label: 'Kilométrage actuel (km)',
                                 hint: '184320',
                                 prefixIcon: Icons.speed_outlined,
-                                keyboardType: const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 validator: _validerKilometrage,
                                 enabled: !_chargement,
                               ),
                               const SizedBox(height: 14),
                               DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 key: ValueKey('etat-$_etat'),
                                 initialValue: _etat,
                                 decoration: const InputDecoration(
@@ -286,6 +302,8 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                                         value: etat,
                                         child: Text(
                                           Constantes.libelleEtatVehicule(etat),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     )
@@ -317,7 +335,9 @@ class _FormVehiculeScreenState extends State<FormVehiculeScreen> {
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                ),
                               )
                             : Text(
                                 _estModification

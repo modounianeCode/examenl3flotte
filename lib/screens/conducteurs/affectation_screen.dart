@@ -291,6 +291,7 @@ class _AffectationScreenState extends State<AffectationScreen> {
                             const SizedBox(height: 14),
                             if (!_contexteVehicule) ...[
                               DropdownButtonFormField<int>(
+                                isExpanded: true,
                                 key: ValueKey(
                                   'vehicule-${_vehiculeSelectionne ?? 0}',
                                 ),
@@ -308,6 +309,7 @@ class _AffectationScreenState extends State<AffectationScreen> {
                                         value: vehicule.id,
                                         child: Text(
                                           '${vehicule.immatriculation} — ${vehicule.marqueModele}',
+                                          maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -323,6 +325,7 @@ class _AffectationScreenState extends State<AffectationScreen> {
                             ],
                             if (!_contexteConducteur) ...[
                               DropdownButtonFormField<int>(
+                                isExpanded: true,
                                 key: ValueKey(
                                   'conducteur-${_conducteurSelectionne ?? 0}',
                                 ),
@@ -338,6 +341,7 @@ class _AffectationScreenState extends State<AffectationScreen> {
                                         value: conducteur.id,
                                         child: Text(
                                           conducteur.nomComplet,
+                                          maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),

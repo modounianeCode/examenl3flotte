@@ -255,6 +255,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                 ),
                                 const SizedBox(height: 14),
                                 DropdownButtonFormField<String>(
+                                  isExpanded: true,
                                   initialValue: _role,
                                   decoration: const InputDecoration(
                                     labelText: 'Rôle',
@@ -268,6 +269,8 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                                           value: role,
                                           child: Text(
                                             Constantes.libelleRole(role),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                       )
