@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function emailConnecte() {
+      return request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function roleUtilisateur() {
+      let chemin = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(chemin) ? get(chemin).data.role : '';
+    }
+
+    function estGestionnaire() {
+      return estConnecte() && roleUtilisateur() == 'gestionnaire';
+    }
+
+    function estConducteur() {
+      return estConnecte() && roleUtilisateur() == 'conducteur';
+    }
+
+    function estProprietaireBon(donnees) {
+      return donnees.conducteur_email is string
+        && donnees.conducteur_email.lower() == emailConnecte();
+    }
+
+    function estProprietaireImage(donnees) {
+      return donnees.conducteur_email is string
+        && donnees.conducteur_email.lower() == emailConnecte();
+    }
+
+    // Profils utilisateurs : chacun lit et modifie son propre profil,
+    // sans jamais pouvoir changer son rôle. Le gestionnaire lit tous les profils.
+    match /users/{uid} {
+      allow read: if estConnecte() && (request.auth.uid == uid || estGestionnaire());
+
+      allow create: if estConnecte()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['nom', 'prenom', 'email', 'role'])
+        && request.resource.data.role in ['gestionnaire', 'conducteur']
+        && request.resource.data.email.lower() == request.auth.token.email.lower();
+
+      allow update: if estConnecte()
+        && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+        && request.resource.data.role == resource.data.role;
+
+      allow delete: if false;
+    }
+
+    // Référentiel de la flotte : lecture pour tout compte connecté,
+    // écriture réservée au gestionnaire.
+    match /stations/{stationId} {
+      allow read: if estConnecte();
+      allow create, update, delete: if estGestionnaire();
+    }
+
+    match /conducteurs/{conducteurId} {
+      allow read: if estConnecte();
+      allow create, update, delete: if estGestionnaire();
+    }
+
+    match /vehicules/{vehiculeId} {
+      allow read: if estConnecte();
+      allow create, update, delete: if estGestionnaire();
+    }
+
+    match /affectations/{affectationId} {
+      allow read: if estConnecte();
+      allow create, update, delete: if estGestionnaire();
+    }
+
+    // Bons de carburant : le gestionnaire voit et gère tout le monde ;
+    // le conducteur ne lit et ne modifie que ses propres bons non validés.
+    match /bons/{bonId} {
+      allow read: if estGestionnaire()
+        || (estConducteur() && estProprietaireBon(resource.data));
+
+      allow create: if estGestionnaire()
+        || (estConducteur()
+          && estProprietaireBon(request.resource.data)
+          && request.resource.data.statut in ['cree', 'en_attente']);
+
+      allow update: if estGestionnaire()
+        || (estConducteur()
+          && estProprietaireBon(resource.data)
+          && estProprietaireBon(request.resource.data)
+          && resource.data.statut != 'valide'
+          && request.resource.data.statut in ['cree', 'en_attente', 'rejete']);
+
+      allow delete: if estGestionnaire()
+        || (estConducteur()
+          && estProprietaireBon(resource.data)
+          && resource.data.statut != 'valide');
+    }
+
+    // Photos des tickets : même logique de propriété que les bons.
+    match /bons_images/{bonId} {
+      allow read: if estGestionnaire()
+        || (estConducteur() && estProprietaireImage(resource.data));
+
+      allow create: if estGestionnaire()
+        || (estConducteur() && estProprietaireImage(request.resource.data));
+
+      allow update: if estGestionnaire()
+        || (estConducteur()
+          && estProprietaireImage(resource.data)
+          && estProprietaireImage(request.resource.data));
+
+      allow delete: if estGestionnaire()
+        || (estConducteur() && estProprietaireImage(resource.data));
+    }
+
+    // Tout le reste est interdit par défaut.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

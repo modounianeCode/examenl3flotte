@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "examenflotte",
+          "appId": "1:66663208018:android:cc0e818eed04c58a683b8b",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "examenflotte",
+          "configurations": {
+            "android": "1:66663208018:android:cc0e818eed04c58a683b8b"
+          }
+        }
+      }
+    }
+  }
+}
